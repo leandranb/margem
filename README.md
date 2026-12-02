@@ -7,8 +7,8 @@ Publicado em **https://leandranb.github.io/margem/**
 ## Fatias
 
 1. ✅ Login, cadernos e notas
-2. ⏳ Cartões (pergunta / lacuna) e revisão com FSRS
-3. ⏳ Sessão de foco (timer, intenção, notas ao lado)
+2. ✅ Cartões (pergunta / lacuna) e revisão com FSRS
+3. ✅ Sessão de foco (timer, intenção, notas ao lado)
 4. ⏳ Fechamento (recordar → comparar → cartões)
 5. ⏳ Hoje (tela inicial)
 
@@ -43,8 +43,10 @@ links sem espaço, listas vazias e listas gigantes. Não existe no app publicado
 src/
   config.ts            chaves públicas + limites (iguais aos do banco)
   data/                tipos, repo do Supabase, repo de teste e fixtures
-  pages/               Entrar, Cadernos, Caderno
+  pages/               Entrar, Cadernos, Caderno, NovaSessao, Sessao, Revisar
   components/          Layout, seletor de cor, texto com links, chave de dados
   lib/format.ts        números, plural, durações, datas relativas
+  lib/fsrs.ts          agendamento das revisões (ts-fsrs)
+  lib/timer.ts         relógio da sessão de foco
 supabase/schema.sql    tabelas, limites e segurança (RLS)
 ```
