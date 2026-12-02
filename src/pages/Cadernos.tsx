@@ -116,6 +116,8 @@ function NovoCaderno({
         <label className="label" htmlFor="nome-caderno">Nome do caderno</label>
         <input
           id="nome-caderno"
+          name="nome"
+          autoComplete="off"
           className="input"
           autoFocus
           maxLength={LIMITE.nomeCaderno}

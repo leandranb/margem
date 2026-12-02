@@ -3,6 +3,9 @@ import { AuthProvider, useAuth } from './auth'
 import { Caderno } from './pages/Caderno'
 import { Cadernos } from './pages/Cadernos'
 import { Entrar } from './pages/Entrar'
+import { NovaSessao } from './pages/NovaSessao'
+import { Revisar } from './pages/Revisar'
+import { Sessao } from './pages/Sessao'
 
 function Rotas() {
   const { carregando, email } = useAuth()
@@ -12,6 +15,9 @@ function Rotas() {
     <Routes>
       <Route path="/" element={<Cadernos />} />
       <Route path="/c/:id" element={<Caderno />} />
+      <Route path="/sessao/nova" element={<NovaSessao />} />
+      <Route path="/sessao/:id" element={<Sessao />} />
+      <Route path="/revisar" element={<Revisar />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

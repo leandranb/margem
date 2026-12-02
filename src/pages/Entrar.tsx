@@ -33,12 +33,13 @@ export function Entrar() {
         <h1 className="h2">{criando ? 'Criar sua conta' : 'Entrar'}</h1>
         <div className="field">
           <label className="label" htmlFor="email">E-mail</label>
-          <input id="email" className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input id="email" className="input" name="email" type="email" autoComplete="email" spellCheck={false} required value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div className="field">
           <label className="label" htmlFor="senha">Senha</label>
           <input
             id="senha"
+            name="senha"
             className="input"
             type="password"
             autoComplete={criando ? 'new-password' : 'current-password'}

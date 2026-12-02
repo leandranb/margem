@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Layout } from '../components/Layout'
+import { ListaCartoes } from '../components/Cartoes'
+import { NotaItem } from '../components/NotaItem'
 import { SeletorCor } from '../components/SeletorCor'
-import { TextoComLinks } from '../components/TextoComLinks'
 import { LIMITE } from '../config'
 import { repo } from '../data'
-import { CORES, type Caderno as TCaderno, type Cor, type Nota } from '../data/types'
-import { numero, plural, quando } from '../lib/format'
+import { CORES, type Caderno as TCaderno, type Cartao, type Cor, type Nota } from '../data/types'
+import { numero, plural } from '../lib/format'
 
 const POR_PAGINA = 50
 
@@ -20,13 +21,18 @@ export function Caderno() {
   const [carregandoMais, setCarregandoMais] = useState(false)
   const [editandoCaderno, setEditandoCaderno] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [cartoes, setCartoes] = useState<Cartao[]>([])
+  const [params, setParams] = useSearchParams()
+  const aba = params.get('aba') === 'cartoes' ? 'cartoes' : 'notas'
+  const setAba = (a: 'notas' | 'cartoes') => setParams(a === 'cartoes' ? { aba: a } : {}, { replace: true })
 
   useEffect(() => {
-    Promise.all([repo.buscarCaderno(id), repo.listarNotas(id, 0, POR_PAGINA)]).then(
-      ([c, p]) => {
+    Promise.all([repo.buscarCaderno(id), repo.listarNotas(id, 0, POR_PAGINA), repo.listarCartoesDoCaderno(id)]).then(
+      ([c, p, k]) => {
         setCaderno(c)
         setNotas(p.notas)
         setTotal(p.total)
+        setCartoes(k)
       },
       (e: Error) => setErro(e.message),
     )
@@ -39,6 +45,10 @@ export function Caderno() {
     setTotal(p.total)
     setCarregandoMais(false)
   }
+
+  const cartoesDaNota = (notaId: string) => cartoes.filter((k) => k.notaId === notaId)
+  const trocarCartoesDaNota = (notaId: string, novos: Cartao[]) =>
+    setCartoes((ks) => [...novos, ...ks.filter((k) => k.notaId !== notaId)])
 
   const adicionar = useCallback((n: Nota) => {
     setNotas((ns) => [n, ...ns])
@@ -96,15 +106,40 @@ export function Caderno() {
             </button>
           </div>
         )}
-        <p className="meta">{plural(total, 'nota', 'notas')}</p>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <div className="seg" role="tablist" aria-label="Ver">
+            <button type="button" role="tab" aria-selected={aba === 'notas'} onClick={() => setAba('notas')}>
+              {plural(total, 'nota', 'notas')}
+            </button>
+            <button type="button" role="tab" aria-selected={aba === 'cartoes'} onClick={() => setAba('cartoes')}>
+              {plural(cartoes.length, 'cartão', 'cartões')}
+            </button>
+          </div>
+          <Link to={`/sessao/nova?caderno=${caderno.id}`} className="btn primary small">Estudar este caderno ›</Link>
+        </div>
       </div>
 
-      <NovaNota cadernoId={caderno.id} onCriada={adicionar} />
+      {aba === 'cartoes' && (
+        <ListaCartoes
+          cartoes={cartoes}
+          onEditado={(cid, frente, verso) => setCartoes((ks) => ks.map((k) => (k.id === cid ? { ...k, frente, verso } : k)))}
+          onApagado={(cid) => setCartoes((ks) => ks.filter((k) => k.id !== cid))}
+          vazio={
+            <div className="empty">
+              <p>Nenhum cartão ainda.</p>
+              <p className="hint">Nas notas, selecione um trecho ou use “+ Cartão” pra criar perguntas e lacunas.</p>
+            </div>
+          }
+        />
+      )}
 
-      {notas.length === 0 ? (
+      {aba === 'notas' && <NovaNota cadernoId={caderno.id} onCriada={adicionar} />}
+
+      {aba !== 'notas' ? null : notas.length === 0 ? (
         <div className="empty">
           <p>Nenhuma nota ainda.</p>
           <p className="hint">Escreva com suas palavras o que for entendendo. Explicar do seu jeito já é estudar.</p>
+          <p className="hint">Depois, selecione um trecho de uma nota pra virar pergunta ou lacuna.</p>
         </div>
       ) : (
         <ol className="notes" aria-label="Notas, da mais recente pra mais antiga">
@@ -113,6 +148,8 @@ export function Caderno() {
               key={n.id}
               nota={n}
               nova={novas.has(n.id)}
+              cartoes={cartoesDaNota(n.id)}
+              onCartoesMudaram={(ks) => trocarCartoesDaNota(n.id, ks)}
               onEditada={(texto) => setNotas((ns) => ns.map((x) => (x.id === n.id ? { ...x, texto, atualizadaEm: new Date().toISOString() } : x)))}
               onApagada={() => {
                 setNotas((ns) => ns.filter((x) => x.id !== n.id))
@@ -123,7 +160,7 @@ export function Caderno() {
         </ol>
       )}
 
-      {notas.length < total && (
+      {aba === 'notas' && notas.length < total && (
         <button className="btn quiet" type="button" style={{ alignSelf: 'center' }} disabled={carregandoMais} onClick={carregarMais}>
           {carregandoMais ? 'Carregando…' : `Carregar mais (${numero(total - notas.length)} restantes)`}
         </button>
@@ -167,6 +204,8 @@ function NovaNota({ cadernoId, onCriada }: { cadernoId: string; onCriada: (n: No
       <label className="label" htmlFor="nova-nota">Nova nota</label>
       <textarea
         id="nova-nota"
+        name="nota"
+        autoComplete="off"
         ref={ref}
         className="textarea"
         rows={3}
@@ -186,118 +225,6 @@ function NovaNota({ cadernoId, onCriada }: { cadernoId: string; onCriada: (n: No
         </button>
       </div>
     </form>
-  )
-}
-
-function NotaItem({
-  nota,
-  nova,
-  onEditada,
-  onApagada,
-}: {
-  nota: Nota
-  nova: boolean
-  onEditada: (texto: string) => void
-  onApagada: () => void
-}) {
-  const [editando, setEditando] = useState(false)
-  const [texto, setTexto] = useState(nota.texto)
-  const [confirmando, setConfirmando] = useState(false)
-  const [ocupado, setOcupado] = useState(false)
-  const [erro, setErro] = useState<string | null>(null)
-  const [aberta, setAberta] = useState(false)
-  const longa = nota.texto.length > 600 || nota.texto.split('\n').length > 8
-
-  async function salvar() {
-    if (!texto.trim()) return
-    setOcupado(true)
-    setErro(null)
-    try {
-      await repo.editarNota(nota.id, texto)
-      onEditada(texto.trim())
-      setEditando(false)
-    } catch (err) {
-      setErro((err as Error).message)
-    }
-    setOcupado(false)
-  }
-
-  async function apagar() {
-    setOcupado(true)
-    try {
-      await repo.apagarNota(nota.id)
-      onApagada()
-    } catch (err) {
-      setErro((err as Error).message)
-      setOcupado(false)
-    }
-  }
-
-  const editada = nota.atualizadaEm !== nota.criadaEm
-  return (
-    <li className={nova ? 'note rise' : 'note'}>
-      {editando ? (
-        <>
-          <label className="label" htmlFor={`editar-${nota.id}`}>Editar nota</label>
-          <textarea
-            id={`editar-${nota.id}`}
-            className="textarea"
-            autoFocus
-            maxLength={LIMITE.nota}
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                setTexto(nota.texto)
-                setEditando(false)
-              }
-              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) salvar()
-            }}
-          />
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <button className="btn dark small" type="button" disabled={!texto.trim() || ocupado} onClick={salvar}>
-              Salvar
-            </button>
-            <button className="btn text" type="button" onClick={() => { setTexto(nota.texto); setEditando(false) }}>
-              Cancelar
-            </button>
-            <span className="hint">ctrl+enter salva · esc cancela</span>
-          </div>
-        </>
-      ) : (
-        <>
-          <p className={longa && !aberta ? 'note-text clamp8' : 'note-text'}>
-            <TextoComLinks texto={nota.texto} />
-          </p>
-          {longa && (
-            <button className="btn text" type="button" style={{ alignSelf: 'flex-start', marginLeft: -12 }} aria-expanded={aberta} onClick={() => setAberta(!aberta)}>
-              {aberta ? 'Mostrar menos' : 'Mostrar tudo'}
-            </button>
-          )}
-        </>
-      )}
-      {erro && <p className="error" role="alert">{erro}</p>}
-      {!editando && (
-        <div className="note-foot">
-          <span className="meta" title={new Date(nota.criadaEm).toLocaleString('pt-BR')}>
-            {quando(nota.criadaEm)}
-            {editada ? ' · editada' : ''}
-          </span>
-          {confirmando ? (
-            <div className="confirm" role="group" aria-label="Confirmar exclusão">
-              <span>Apagar esta nota?</span>
-              <button className="btn dark small" type="button" disabled={ocupado} onClick={apagar}>Apagar</button>
-              <button className="btn text" type="button" onClick={() => setConfirmando(false)}>Manter</button>
-            </div>
-          ) : (
-            <div className="note-actions">
-              <button className="btn text" type="button" onClick={() => setEditando(true)}>Editar</button>
-              <button className="btn text" type="button" onClick={() => setConfirmando(true)}>Apagar</button>
-            </div>
-          )}
-        </div>
-      )}
-    </li>
   )
 }
 

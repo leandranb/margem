@@ -1,6 +1,7 @@
 // Dados de teste, usados só em desenvolvimento com ?data=demo|worst|empty|one|huge.
 // "worst" = pior caso realista: é o teste de regressão de layout. Não apague.
-import type { Caderno, Cor, Nota } from './types'
+import { estadoInicial } from '../lib/fsrs'
+import type { Caderno, Cartao, Cor, Nota, Sessao, TipoCartao } from './types'
 
 import type { Modo } from './modos'
 
@@ -11,16 +12,35 @@ const horas = (n: number) => new Date(agora - n * 3600000).toISOString()
 export interface Semente {
   cadernos: Omit<Caderno, 'totalNotas'>[]
   notas: Nota[]
+  cartoes: Cartao[]
+  sessoes: Sessao[]
 }
 
 const n = (id: string, cadernoId: string, texto: string, criadaEm: string): Nota => ({
   id,
   cadernoId,
+  sessaoId: null,
   texto,
   criadaEm,
   atualizadaEm: criadaEm,
 })
 const c = (id: string, nome: string, cor: Cor, atualizadoEm: string) => ({ id, nome, cor, atualizadoEm })
+/** Cartão vencido (due no passado), com histórico simulado. */
+const k = (id: string, cadernoId: string, notaId: string | null, tipo: TipoCartao, frente: string, verso: string, reps = 0): Cartao => ({
+  ...estadoInicial(new Date(agora - 86400000)),
+  reps,
+  state: reps ? 2 : 0,
+  stability: reps ? 3 * reps : 0,
+  difficulty: reps ? 5 : 0,
+  last_review: reps ? dias(3) : null,
+  id,
+  cadernoId,
+  notaId,
+  tipo,
+  frente,
+  verso,
+  criadoEm: dias(5),
+})
 
 const demo: Semente = {
   cadernos: [c('pos', 'Pós UX · PUCRS', 'verde', horas(2)), c('dussel', 'Filosofia · Dussel', 'lilas', dias(3))],
@@ -30,6 +50,12 @@ const demo: Semente = {
     n('n3', 'pos', 'Controle e liberdade: uma saída de emergência clara — desfazer e refazer.', dias(1)),
     n('n4', 'dussel', 'Ética da Libertação parte da vítima: quem é negado ou excluído pelo sistema vigente.', dias(3)),
   ],
+  cartoes: [
+    k('k1', 'pos', 'n1', 'pergunta', 'O que a heurística de visibilidade do status pede?', 'Que a pessoa sempre saiba o que está acontecendo, com retorno em tempo razoável.', 2),
+    k('k2', 'pos', 'n3', 'lacuna', 'Controle e liberdade: uma […] clara — desfazer e refazer.', 'saída de emergência'),
+    k('k3', 'dussel', 'n4', 'pergunta', 'Qual é o ponto de partida da ética da libertação, segundo Dussel?', 'A vítima: quem é negado ou excluído pelo sistema vigente.', 4),
+  ],
+  sessoes: [{ id: 's1', cadernoId: 'pos', intencao: 'Heurísticas de Nielsen — módulo 3', duracaoPlanejada: 50, iniciadaEm: dias(1), encerradaEm: dias(1) }],
 }
 
 const worst: Semente = {
@@ -46,13 +72,24 @@ const worst: Semente = {
     n('w4', 'pos', 'ok', dias(40)),
     n('w5', 'vn', 'Xin chào — Đặng Thị Ngọc Hân · Ólafur Darri Ólafsson · نور الهدى عبد الرحمن · 王秀英', dias(9)),
   ],
+  cartoes: [
+    k('wk1', 'pos', 'w3', 'pergunta', 'Segundo o texto colado do PDF, como cada problema encontrado numa avaliação heurística deve ser descrito, associado e priorizado pela equipe, e por que isso não deveria depender só da opinião de quem avaliou, considerando também frequência, impacto e persistência de cada problema ao longo de diferentes ciclos de pesquisa?', 'Descrito, associado a uma heurística violada e classificado por severidade (frequência, impacto, persistência).\nFonte: https://www.nngroup.example.com/articles/ten-usability-heuristics-and-how-to-apply-them-in-2026-design-systems', 37),
+    k('wk2', 'de', null, 'pergunta', 'Benachrichtigungseinstellungenverwaltung?', 'Gerenciamento das configurações de notificação.', 1),
+    k('wk3', 'pos', 'w2', 'lacuna', 'Deslize = intenção […], execução errada.', 'certa'),
+    k('wk4', 'vn', 'w5', 'pergunta', '<b>Xin chào</b> &amp; Đặng Thị Ngọc Hân 👩🏽‍💻?', '**Olá**'),
+  ],
+  sessoes: [
+    { id: 'ws1', cadernoId: 'pos', intencao: 'Assistir https://cursos.example.com/pos-ux/modulo-03/aula-07-heuristicas-de-usabilidade-nielsen-1994-revisitadas e anotar tudo', duracaoPlanejada: 180, iniciadaEm: new Date(agora - 2 * 3600000 - 5 * 60000).toISOString(), encerradaEm: null },
+  ],
 }
 
-const empty: Semente = { cadernos: [], notas: [] }
+const empty: Semente = { cadernos: [], notas: [], cartoes: [], sessoes: [] }
 
 const one: Semente = {
   cadernos: [c('pos', 'Pós UX', 'verde', horas(1))],
   notas: [n('o1', 'pos', 'Visibilidade do status do sistema.', horas(1))],
+  cartoes: [k('ok1', 'pos', 'o1', 'pergunta', 'O que é visibilidade do status?', 'Mostrar o que está acontecendo.')],
+  sessoes: [],
 }
 
 const huge: Semente = {
@@ -60,6 +97,8 @@ const huge: Semente = {
     c(`h${i}`, `Caderno ${i + 1}`, (['verde', 'lilas', 'azul', 'ocre', 'grafite'] as Cor[])[i % 5], dias(i)),
   ),
   notas: Array.from({ length: 1000 }, (_, i) => n(`hn${i}`, 'h0', `Nota ${1000 - i}: conteúdo da nota.`, horas(i))),
+  cartoes: Array.from({ length: 1000 }, (_, i) => k(`hk${i}`, 'h0', `hn${i}`, 'pergunta', `Pergunta ${i + 1}?`, `Resposta ${i + 1}.`, i % 5)),
+  sessoes: [],
 }
 
 // "agora" vira data real (o worst testa o "agora há pouco")

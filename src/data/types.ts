@@ -19,6 +19,7 @@ export interface Caderno {
 export interface Nota {
   id: string
   cadernoId: string
+  sessaoId: string | null
   texto: string
   criadaEm: string
   atualizadaEm: string
@@ -29,6 +30,70 @@ export interface PaginaNotas {
   total: number
 }
 
+export type TipoCartao = 'pergunta' | 'lacuna'
+/** Marcador da lacuna dentro da frente de um cartão do tipo "lacuna". */
+export const LACUNA = '[…]'
+
+/** Estado do FSRS guardado junto do cartão (mesmos nomes do ts-fsrs). */
+export interface EstadoFsrs {
+  due: string
+  stability: number
+  difficulty: number
+  elapsed_days: number
+  scheduled_days: number
+  learning_steps: number
+  reps: number
+  lapses: number
+  state: number
+  last_review: string | null
+}
+
+export interface Cartao extends EstadoFsrs {
+  id: string
+  cadernoId: string
+  notaId: string | null
+  tipo: TipoCartao
+  frente: string
+  verso: string
+  criadoEm: string
+}
+
+export interface CartaoNaFila extends Cartao {
+  cadernoNome: string
+  cadernoCor: Cor
+}
+
+export interface NovoCartao {
+  cadernoId: string
+  notaId: string | null
+  tipo: TipoCartao
+  frente: string
+  verso: string
+}
+
+export interface RegistroRevisao {
+  rating: number
+  state: number
+  due: string
+  stability: number
+  difficulty: number
+  elapsed_days: number
+  last_elapsed_days: number
+  scheduled_days: number
+  learning_steps: number
+  review: string
+}
+
+export interface Sessao {
+  id: string
+  cadernoId: string | null
+  intencao: string | null
+  /** minutos; null = livre */
+  duracaoPlanejada: number | null
+  iniciadaEm: string
+  encerradaEm: string | null
+}
+
 /** Tudo que as telas precisam do armazenamento. Duas implementações: Supabase e fixtures (só em dev). */
 export interface Repo {
   listarCadernos(): Promise<Caderno[]>
@@ -36,8 +101,25 @@ export interface Repo {
   criarCaderno(nome: string, cor: Cor): Promise<Caderno>
   editarCaderno(id: string, dados: { nome?: string; cor?: Cor }): Promise<void>
   apagarCaderno(id: string): Promise<void>
+
   listarNotas(cadernoId: string, offset: number, limite: number): Promise<PaginaNotas>
-  criarNota(cadernoId: string, texto: string): Promise<Nota>
+  listarNotasDaSessao(sessaoId: string): Promise<Nota[]>
+  criarNota(cadernoId: string, texto: string, sessaoId?: string | null): Promise<Nota>
   editarNota(id: string, texto: string): Promise<void>
   apagarNota(id: string): Promise<void>
+
+  listarCartoesDoCaderno(cadernoId: string): Promise<Cartao[]>
+  listarCartoesDasNotas(notaIds: string[]): Promise<Cartao[]>
+  criarCartao(novo: NovoCartao): Promise<Cartao>
+  editarCartao(id: string, dados: { frente: string; verso: string }): Promise<void>
+  apagarCartao(id: string): Promise<void>
+  contarDevidos(): Promise<number>
+  filaDeRevisao(limite: number): Promise<CartaoNaFila[]>
+  registrarRevisao(cartaoId: string, novoEstado: EstadoFsrs, registro: RegistroRevisao): Promise<void>
+
+  criarSessao(dados: { cadernoId: string; intencao: string | null; duracaoPlanejada: number | null }): Promise<Sessao>
+  buscarSessao(id: string): Promise<Sessao | null>
+  sessaoAberta(): Promise<Sessao | null>
+  ultimaSessao(): Promise<Sessao | null>
+  encerrarSessao(id: string): Promise<void>
 }
