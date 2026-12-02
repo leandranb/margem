@@ -28,7 +28,7 @@ const c = (id: string, nome: string, cor: Cor, atualizadoEm: string) => ({ id, n
 /** Sessão encerrada há `diasAtras` dias, com `min` minutos. */
 const sess = (id: string, cadernoId: string, intencao: string, duracaoPlanejada: number | null, diasAtras: number, min: number): Sessao => {
   const ini = agora - diasAtras * 86400000 - min * 60000
-  return { id, cadernoId, intencao, duracaoPlanejada, iniciadaEm: new Date(ini).toISOString(), encerradaEm: new Date(ini + min * 60000).toISOString() }
+  return { id, cadernoId, intencao, duracaoPlanejada, iniciadaEm: new Date(ini).toISOString(), encerradaEm: new Date(ini + min * 60000).toISOString(), recordar: '' }
 }
 /** Cartão vencido (due no passado), com histórico simulado. */
 const k = (id: string, cadernoId: string, notaId: string | null, tipo: TipoCartao, frente: string, verso: string, reps = 0): Cartao => ({
@@ -89,7 +89,7 @@ const worst: Semente = {
   ],
   sessoes: [
     sess('ws0', 'pos', 'Maratona de véspera', null, 1, 600),
-    { id: 'ws1', cadernoId: 'pos', intencao: 'Assistir https://cursos.example.com/pos-ux/modulo-03/aula-07-heuristicas-de-usabilidade-nielsen-1994-revisitadas e anotar tudo', duracaoPlanejada: 180, iniciadaEm: new Date(agora - 2 * 3600000 - 5 * 60000).toISOString(), encerradaEm: null },
+    { id: 'ws1', cadernoId: 'pos', intencao: 'Assistir https://cursos.example.com/pos-ux/modulo-03/aula-07-heuristicas-de-usabilidade-nielsen-1994-revisitadas e anotar tudo', duracaoPlanejada: 180, iniciadaEm: new Date(agora - 2 * 3600000 - 5 * 60000).toISOString(), encerradaEm: null, recordar: null },
   ],
 }
 
@@ -110,6 +110,11 @@ const huge: Semente = {
   cartoes: Array.from({ length: 1000 }, (_, i) => k(`hk${i}`, 'h0', `hn${i}`, 'pergunta', `Pergunta ${i + 1}?`, `Resposta ${i + 1}.`, i % 5)),
   sessoes: [],
 }
+
+// notas ligadas a sessões, pra testar o fechamento
+for (const x of demo.notas) if (x.cadernoId === 'pos') x.sessaoId = 's1'
+demo.sessoes[0].recordar = null
+for (const x of worst.notas) if (x.cadernoId === 'pos') x.sessaoId = 'ws1'
 
 // "agora" vira data real (o worst testa o "agora há pouco")
 worst.cadernos[0].atualizadoEm = new Date(agora - 20000).toISOString()

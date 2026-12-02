@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { NotaItem } from '../components/NotaItem'
 import { TextoComLinks } from '../components/TextoComLinks'
 import { DevDataToggle } from '../components/DevDataToggle'
@@ -11,6 +11,7 @@ import { relogio, useRelogio } from '../lib/timer'
 
 export function Sessao() {
   const { id = '' } = useParams()
+  const navegar = useNavigate()
   const [sessao, setSessao] = useState<TSessao | null | undefined>(undefined)
   const [caderno, setCaderno] = useState<Caderno | null>(null)
   const [notas, setNotas] = useState<Nota[]>([])
@@ -49,7 +50,7 @@ export function Sessao() {
     try {
       await repo.encerrarSessao(sessao.id)
       r?.limpar()
-      setSessao({ ...sessao, encerradaEm: new Date().toISOString() })
+      navegar(`/sessao/${sessao.id}/fechamento`)
     } catch (e) {
       setErro((e as Error).message)
     }
@@ -80,11 +81,24 @@ export function Sessao() {
           <p className="meta">
             {duracao(min)} · {plural(notas.length, 'nota', 'notas')} · {plural(cartoes.length, 'cartão', 'cartões')}
           </p>
+          {sessao.recordar === null ? (
+            <>
+              <Link to={`/sessao/${sessao.id}/fechamento`} className="btn primary">Fazer o fechamento ›</Link>
+              <p className="hint">3 minutos pra recordar, comparar e criar os cartões do que ficou de fora.</p>
+            </>
+          ) : (
+            sessao.recordar && (
+              <details className="recordado">
+                <summary>O que você lembrou</summary>
+                <p>{sessao.recordar}</p>
+              </details>
+            )
+          )}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+            <Link to="/" className="btn quiet">Voltar pra Hoje</Link>
             {caderno && <Link to={`/c/${caderno.id}`} className="btn quiet">Ver o caderno</Link>}
             <Link to="/revisar" className="btn quiet">Revisar cartões</Link>
           </div>
-          <p className="hint">Em breve: recordar e comparar antes de sair.</p>
         </section>
       </Moldura>
     )

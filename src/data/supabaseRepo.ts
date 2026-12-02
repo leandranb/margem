@@ -44,6 +44,7 @@ interface LinhaSessao {
   duracao_planejada: number | null
   iniciada_em: string
   encerrada_em: string | null
+  recordar: string | null
 }
 
 const caderno = (r: LinhaCaderno): Caderno => ({
@@ -87,6 +88,7 @@ const sessao = (r: LinhaSessao): Sessao => ({
   duracaoPlanejada: r.duracao_planejada,
   iniciadaEm: r.iniciada_em,
   encerradaEm: r.encerrada_em,
+  recordar: r.recordar,
 })
 
 function ok<T>(res: { data: T; error: { message: string } | null }): T {
@@ -98,7 +100,7 @@ const CAMPOS_CADERNO = 'id, nome, cor, updated_at, notas(count)'
 const CAMPOS_NOTA = 'id, caderno_id, sessao_id, texto, created_at, updated_at'
 const CAMPOS_CARTAO =
   'id, caderno_id, nota_id, tipo, frente, verso, created_at, due, stability, difficulty, elapsed_days, scheduled_days, learning_steps, reps, lapses, state, last_review'
-const CAMPOS_SESSAO = 'id, caderno_id, intencao, duracao_planejada, iniciada_em, encerrada_em'
+const CAMPOS_SESSAO = 'id, caderno_id, intencao, duracao_planejada, iniciada_em, encerrada_em, recordar'
 /** Sessões abertas há mais que isso são consideradas esquecidas. */
 const SESSAO_MAX_HORAS = 12
 
@@ -269,6 +271,9 @@ export const supabaseRepo: Repo = {
       await supabase.from('sessoes').select(CAMPOS_SESSAO).not('intencao', 'is', null).order('iniciada_em', { ascending: false }).limit(1).maybeSingle(),
     )
     return row ? sessao(row as LinhaSessao) : null
+  },
+  async salvarRecordar(id, texto) {
+    ok(await supabase.from('sessoes').update({ recordar: texto }).eq('id', id))
   },
   async encerrarSessao(id) {
     ok(await supabase.from('sessoes').update({ encerrada_em: new Date().toISOString() }).eq('id', id))

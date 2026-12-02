@@ -92,6 +92,8 @@ export interface Sessao {
   duracaoPlanejada: number | null
   iniciadaEm: string
   encerradaEm: string | null
+  /** texto do "recordar" do fechamento; null = fechamento não feito */
+  recordar: string | null
 }
 
 /** Tudo que as telas precisam do armazenamento. Duas implementações: Supabase e fixtures (só em dev). */
@@ -125,4 +127,5 @@ export interface Repo {
   sessaoAberta(): Promise<Sessao | null>
   ultimaSessao(): Promise<Sessao | null>
   encerrarSessao(id: string): Promise<void>
+  salvarRecordar(id: string, texto: string): Promise<void>
 }

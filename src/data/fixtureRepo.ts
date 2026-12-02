@@ -149,7 +149,7 @@ export function criarFixtureRepo(semente: Semente): Repo {
     },
     async criarSessao(d) {
       await espera()
-      const s: Sessao = { id: uid(), cadernoId: d.cadernoId, intencao: d.intencao?.trim() || null, duracaoPlanejada: d.duracaoPlanejada, iniciadaEm: agoraIso(), encerradaEm: null }
+      const s: Sessao = { id: uid(), cadernoId: d.cadernoId, intencao: d.intencao?.trim() || null, duracaoPlanejada: d.duracaoPlanejada, iniciadaEm: agoraIso(), encerradaEm: null, recordar: null }
       sessoes.push(s)
       return s
     },
@@ -165,6 +165,11 @@ export function criarFixtureRepo(semente: Semente): Repo {
     async ultimaSessao() {
       await espera()
       return sessoes.filter((s) => s.intencao).sort((a, b) => b.iniciadaEm.localeCompare(a.iniciadaEm))[0] ?? null
+    },
+    async salvarRecordar(id, texto) {
+      await espera()
+      const s = sessoes.find((x) => x.id === id)
+      if (s) s.recordar = texto
     },
     async encerrarSessao(id) {
       await espera()
