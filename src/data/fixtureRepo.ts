@@ -1,6 +1,6 @@
 import { estadoInicial } from '../lib/fsrs'
 import type { Semente } from './fixtures'
-import type { Caderno, Cartao, Nota, Repo, Sessao } from './types'
+import type { Caderno, Cartao, Etapa, Nota, Repo, Sessao } from './types'
 
 /** Repo em memória para testar telas com dados extremos. Mudanças somem ao recarregar. */
 export function criarFixtureRepo(semente: Semente): Repo {
@@ -8,6 +8,7 @@ export function criarFixtureRepo(semente: Semente): Repo {
   const notas: Nota[] = semente.notas.map((n) => ({ ...n }))
   const cartoes: Cartao[] = semente.cartoes.map((k) => ({ ...k }))
   const sessoes: Sessao[] = semente.sessoes.map((s) => ({ ...s }))
+  const etapas: Etapa[] = (semente.etapas ?? []).map((e) => ({ ...e }))
   const espera = () => new Promise((r) => setTimeout(r, 120))
   const uid = () => Math.random().toString(36).slice(2)
   const agoraIso = () => new Date().toISOString()
@@ -147,9 +148,27 @@ export function criarFixtureRepo(semente: Semente): Repo {
         cartoesNovos: cartoes.filter((k) => k.criadoEm >= iso).length,
       }
     },
+    async listarEtapas(cadernoId) {
+      await espera()
+      return etapas.filter((e) => e.cadernoId === cadernoId).sort((a, b) => a.ordem - b.ordem)
+    },
+    async buscarEtapa(id) {
+      await espera()
+      return etapas.find((e) => e.id === id) ?? null
+    },
+    async criarEtapas(cadernoId, titulos) {
+      await espera()
+      const base = Math.max(-1, ...etapas.filter((e) => e.cadernoId === cadernoId).map((e) => e.ordem)) + 1
+      titulos.forEach((titulo, i) => etapas.push({ id: uid(), cadernoId, titulo, ordem: base + i, feita: false }))
+    },
+    async marcarEtapa(id, feita) {
+      await espera()
+      const e = etapas.find((x) => x.id === id)
+      if (e) e.feita = feita
+    },
     async criarSessao(d) {
       await espera()
-      const s: Sessao = { id: uid(), cadernoId: d.cadernoId, intencao: d.intencao?.trim() || null, duracaoPlanejada: d.duracaoPlanejada, iniciadaEm: agoraIso(), encerradaEm: null, recordar: null }
+      const s: Sessao = { id: uid(), etapaId: d.etapaId ?? null, cadernoId: d.cadernoId, intencao: d.intencao?.trim() || null, duracaoPlanejada: d.duracaoPlanejada, iniciadaEm: agoraIso(), encerradaEm: null, recordar: null }
       sessoes.push(s)
       return s
     },

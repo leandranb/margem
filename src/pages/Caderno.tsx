@@ -3,10 +3,11 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Layout } from '../components/Layout'
 import { ListaCartoes } from '../components/Cartoes'
 import { NotaItem } from '../components/NotaItem'
+import { Trilha } from '../components/Trilha'
 import { SeletorCor } from '../components/SeletorCor'
 import { LIMITE } from '../config'
 import { repo } from '../data'
-import { CORES, type Caderno as TCaderno, type Cartao, type Cor, type Nota } from '../data/types'
+import { CORES, type Caderno as TCaderno, type Cartao, type Cor, type Etapa, type Nota } from '../data/types'
 import { numero, plural } from '../lib/format'
 
 const POR_PAGINA = 50
@@ -23,12 +24,16 @@ export function Caderno() {
   const [erro, setErro] = useState<string | null>(null)
   const [cartoes, setCartoes] = useState<Cartao[]>([])
   const [params, setParams] = useSearchParams()
-  const aba = params.get('aba') === 'cartoes' ? 'cartoes' : 'notas'
-  const setAba = (a: 'notas' | 'cartoes') => setParams(a === 'cartoes' ? { aba: a } : {}, { replace: true })
+  const [etapas, setEtapas] = useState<Etapa[] | null>(null)
+  type Aba = 'trilha' | 'notas' | 'cartoes'
+  const pedida = params.get('aba') as Aba | null
+  const aba: Aba = pedida === 'trilha' || pedida === 'cartoes' || pedida === 'notas' ? pedida : etapas && etapas.length ? 'trilha' : 'notas'
+  const setAba = (a: Aba) => setParams({ aba: a }, { replace: true })
 
   useEffect(() => {
-    Promise.all([repo.buscarCaderno(id), repo.listarNotas(id, 0, POR_PAGINA), repo.listarCartoesDoCaderno(id)]).then(
-      ([c, p, k]) => {
+    Promise.all([repo.buscarCaderno(id), repo.listarNotas(id, 0, POR_PAGINA), repo.listarCartoesDoCaderno(id), repo.listarEtapas(id)]).then(
+      ([c, p, k, es]) => {
+        setEtapas(es)
         setCaderno(c)
         setNotas(p.notas)
         setTotal(p.total)
@@ -108,6 +113,9 @@ export function Caderno() {
         )}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
           <div className="seg" role="tablist" aria-label="Ver">
+            <button type="button" role="tab" aria-selected={aba === 'trilha'} onClick={() => setAba('trilha')}>
+              Trilha{etapas && etapas.length ? ` · ${etapas.filter((e) => e.feita).length} de ${etapas.length}` : ''}
+            </button>
             <button type="button" role="tab" aria-selected={aba === 'notas'} onClick={() => setAba('notas')}>
               {plural(total, 'nota', 'notas')}
             </button>
@@ -118,6 +126,8 @@ export function Caderno() {
           <Link to={`/sessao/nova?caderno=${caderno.id}`} className="btn primary small">Estudar este caderno ›</Link>
         </div>
       </div>
+
+      {aba === 'trilha' && etapas && <Trilha cadernoId={caderno.id} etapas={etapas} onMudou={setEtapas} />}
 
       {aba === 'cartoes' && (
         <ListaCartoes

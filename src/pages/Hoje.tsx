@@ -4,7 +4,7 @@ import { FormSessao } from '../components/FormSessao'
 import { Layout } from '../components/Layout'
 import { TextoComLinks } from '../components/TextoComLinks'
 import { repo } from '../data'
-import { CORES, type Caderno, type Cor, type Sessao } from '../data/types'
+import { CORES, type Caderno, type Cor, type Etapa, type Sessao } from '../data/types'
 import { duracao, numero, plural, quando } from '../lib/format'
 import { relogio, useRelogio } from '../lib/timer'
 
@@ -12,6 +12,7 @@ interface Dados {
   cadernos: Caderno[]
   ultima: Sessao | null
   aberta: Sessao | null
+  proxima: Etapa | null
   devidos: { cadernoId: string; nome: string; cor: Cor; n: number }[]
   semana: { minutos: (number | null)[]; cartoesNovos: number }
 }
@@ -37,7 +38,9 @@ export function Hoje() {
   useEffect(() => {
     const seg = inicioDaSemana()
     Promise.all([repo.listarCadernos(), repo.ultimaSessao(), repo.sessaoAberta(), repo.devidosPorCaderno(), repo.semana(seg)]).then(
-      ([cadernos, ultima, aberta, devidos, sem]) => {
+      async ([cadernos, ultima, aberta, devidos, sem]) => {
+        const ref = ultima?.cadernoId ?? cadernos[0]?.id
+        const proxima = ref ? ((await repo.listarEtapas(ref).catch(() => [])).find((e) => !e.feita) ?? null) : null
         // minutos de foco por dia da semana; dias que ainda não chegaram ficam null
         const hojeIdx = (new Date().getDay() + 6) % 7
         const minutos: (number | null)[] = DIAS.map((_, i) => (i > hojeIdx ? null : 0))
@@ -48,7 +51,7 @@ export function Hoje() {
           const min = Math.min(12 * 60, Math.max(0, Math.round((fim.getTime() - ini.getTime()) / 60000)))
           if (minutos[idx] !== null) minutos[idx] = (minutos[idx] ?? 0) + min
         }
-        setDados({ cadernos, ultima, aberta, devidos, semana: { minutos, cartoesNovos: sem.cartoesNovos } })
+        setDados({ cadernos, ultima, aberta, proxima, devidos, semana: { minutos, cartoesNovos: sem.cartoesNovos } })
       },
       (e: Error) => setErro(e.message),
     )
@@ -82,7 +85,7 @@ export function Hoje() {
             ) : (
               <>
                 <h2 id="t-sessao" className="h2">O que você vai estudar agora?</h2>
-                <FormSessao cadernos={dados.cadernos} ultima={dados.ultima} />
+                <FormSessao cadernos={dados.cadernos} ultima={dados.ultima} proxima={dados.proxima} />
               </>
             )}
           </section>

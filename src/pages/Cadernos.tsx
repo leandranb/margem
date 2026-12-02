@@ -29,11 +29,14 @@ export function Cadernos() {
             <p className="muted">{plural(cadernos.length, 'caderno', 'cadernos')}, do mais recente pro mais antigo.</p>
           )}
         </div>
-        {cadernos && cadernos.length > 0 && !novo && (
-          <button className="btn primary" type="button" onClick={() => setNovo(true)}>
-            + Novo caderno
-          </button>
-        )}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <Link to="/importar" className="btn quiet">Importar trilha</Link>
+          {cadernos && cadernos.length > 0 && !novo && (
+            <button className="btn primary" type="button" onClick={() => setNovo(true)}>
+              + Novo caderno
+            </button>
+          )}
+        </div>
       </div>
 
       {erro && <p className="error" role="alert">Não deu pra carregar: {erro}</p>}

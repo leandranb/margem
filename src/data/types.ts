@@ -84,8 +84,17 @@ export interface RegistroRevisao {
   review: string
 }
 
+export interface Etapa {
+  id: string
+  cadernoId: string
+  titulo: string
+  ordem: number
+  feita: boolean
+}
+
 export interface Sessao {
   id: string
+  etapaId: string | null
   cadernoId: string | null
   intencao: string | null
   /** minutos; null = livre */
@@ -122,7 +131,12 @@ export interface Repo {
   devidosPorCaderno(): Promise<{ cadernoId: string; nome: string; cor: Cor; n: number }[]>
   semana(desde: Date): Promise<{ sessoes: Pick<Sessao, 'iniciadaEm' | 'encerradaEm'>[]; cartoesNovos: number }>
 
-  criarSessao(dados: { cadernoId: string; intencao: string | null; duracaoPlanejada: number | null }): Promise<Sessao>
+  listarEtapas(cadernoId: string): Promise<Etapa[]>
+  buscarEtapa(id: string): Promise<Etapa | null>
+  criarEtapas(cadernoId: string, titulos: string[]): Promise<void>
+  marcarEtapa(id: string, feita: boolean): Promise<void>
+
+  criarSessao(dados: { cadernoId: string; intencao: string | null; duracaoPlanejada: number | null; etapaId?: string | null }): Promise<Sessao>
   buscarSessao(id: string): Promise<Sessao | null>
   sessaoAberta(): Promise<Sessao | null>
   ultimaSessao(): Promise<Sessao | null>

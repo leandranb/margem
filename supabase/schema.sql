@@ -140,3 +140,24 @@ create policy "dono" on public.revisoes for all to authenticated
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()) and exists (
     select 1 from public.cartoes k where k.id = cartao_id and k.user_id = (select auth.uid())));
+
+-- ── Trilha: etapas planejadas de cada caderno (importar trilha) ───────────
+create table if not exists public.etapas (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  caderno_id  uuid not null references public.cadernos(id) on delete cascade,
+  titulo      text not null check (char_length(btrim(titulo)) between 1 and 140),
+  ordem       integer not null default 0,
+  feita       boolean not null default false,
+  created_at  timestamptz not null default now()
+);
+create index if not exists etapas_caderno_ordem on public.etapas (caderno_id, ordem);
+
+alter table public.sessoes add column if not exists etapa_id uuid references public.etapas(id) on delete set null;
+
+alter table public.etapas enable row level security;
+drop policy if exists "dono" on public.etapas;
+create policy "dono" on public.etapas for all to authenticated
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()) and exists (
+    select 1 from public.cadernos c where c.id = caderno_id and c.user_id = (select auth.uid())));

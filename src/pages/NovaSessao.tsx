@@ -3,25 +3,28 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { FormSessao } from '../components/FormSessao'
 import { Layout } from '../components/Layout'
 import { repo } from '../data'
-import type { Caderno, Sessao } from '../data/types'
+import type { Caderno, Etapa, Sessao } from '../data/types'
 
 export function NovaSessao() {
   const [params] = useSearchParams()
   const [cadernos, setCadernos] = useState<Caderno[] | null>(null)
   const [ultima, setUltima] = useState<Sessao | null>(null)
   const [aberta, setAberta] = useState<Sessao | null>(null)
+  const [etapa, setEtapa] = useState<Etapa | null>(null)
   const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() => {
-    Promise.all([repo.listarCadernos(), repo.ultimaSessao(), repo.sessaoAberta()]).then(
-      ([cs, u, a]) => {
+    const eid = params.get('etapa')
+    Promise.all([repo.listarCadernos(), repo.ultimaSessao(), repo.sessaoAberta(), eid ? repo.buscarEtapa(eid) : null]).then(
+      ([cs, u, a, e]) => {
+        setEtapa(e)
         setCadernos(cs)
         setUltima(u)
         setAberta(a)
       },
       (e: Error) => setErro(e.message),
     )
-  }, [])
+  }, [params])
 
   return (
     <Layout estreito>
@@ -49,7 +52,7 @@ export function NovaSessao() {
 
       {cadernos && cadernos.length > 0 && (
         <div className="card" style={{ padding: 32 }}>
-          <FormSessao cadernos={cadernos} ultima={ultima} cadernoPedido={params.get('caderno')} />
+          <FormSessao key={etapa?.id ?? 'livre'} cadernos={cadernos} ultima={ultima} cadernoPedido={params.get('caderno')} etapa={etapa} />
         </div>
       )}
     </Layout>

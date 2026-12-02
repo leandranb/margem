@@ -1,7 +1,7 @@
 // Dados de teste, usados só em desenvolvimento com ?data=demo|worst|empty|one|huge.
 // "worst" = pior caso realista: é o teste de regressão de layout. Não apague.
 import { estadoInicial } from '../lib/fsrs'
-import type { Caderno, Cartao, Cor, Nota, Sessao, TipoCartao } from './types'
+import type { Caderno, Cartao, Cor, Etapa, Nota, Sessao, TipoCartao } from './types'
 
 import type { Modo } from './modos'
 
@@ -14,6 +14,7 @@ export interface Semente {
   notas: Nota[]
   cartoes: Cartao[]
   sessoes: Sessao[]
+  etapas?: Etapa[]
 }
 
 const n = (id: string, cadernoId: string, texto: string, criadaEm: string): Nota => ({
@@ -28,7 +29,7 @@ const c = (id: string, nome: string, cor: Cor, atualizadoEm: string) => ({ id, n
 /** Sessão encerrada há `diasAtras` dias, com `min` minutos. */
 const sess = (id: string, cadernoId: string, intencao: string, duracaoPlanejada: number | null, diasAtras: number, min: number): Sessao => {
   const ini = agora - diasAtras * 86400000 - min * 60000
-  return { id, cadernoId, intencao, duracaoPlanejada, iniciadaEm: new Date(ini).toISOString(), encerradaEm: new Date(ini + min * 60000).toISOString(), recordar: '' }
+  return { id, etapaId: null, cadernoId, intencao, duracaoPlanejada, iniciadaEm: new Date(ini).toISOString(), encerradaEm: new Date(ini + min * 60000).toISOString(), recordar: '' }
 }
 /** Cartão vencido (due no passado), com histórico simulado. */
 const k = (id: string, cadernoId: string, notaId: string | null, tipo: TipoCartao, frente: string, verso: string, reps = 0): Cartao => ({
@@ -89,7 +90,7 @@ const worst: Semente = {
   ],
   sessoes: [
     sess('ws0', 'pos', 'Maratona de véspera', null, 1, 600),
-    { id: 'ws1', cadernoId: 'pos', intencao: 'Assistir https://cursos.example.com/pos-ux/modulo-03/aula-07-heuristicas-de-usabilidade-nielsen-1994-revisitadas e anotar tudo', duracaoPlanejada: 180, iniciadaEm: new Date(agora - 2 * 3600000 - 5 * 60000).toISOString(), encerradaEm: null, recordar: null },
+    { id: 'ws1', etapaId: null, cadernoId: 'pos', intencao: 'Assistir https://cursos.example.com/pos-ux/modulo-03/aula-07-heuristicas-de-usabilidade-nielsen-1994-revisitadas e anotar tudo', duracaoPlanejada: 180, iniciadaEm: new Date(agora - 2 * 3600000 - 5 * 60000).toISOString(), encerradaEm: null, recordar: null },
   ],
 }
 
@@ -110,6 +111,15 @@ const huge: Semente = {
   cartoes: Array.from({ length: 1000 }, (_, i) => k(`hk${i}`, 'h0', `hn${i}`, 'pergunta', `Pergunta ${i + 1}?`, `Resposta ${i + 1}.`, i % 5)),
   sessoes: [],
 }
+
+demo.etapas = ['Aula 1 · O que é UX e por que importa', 'Aula 2 · Heurísticas de Nielsen', 'Leitura · Norman, cap. 1', 'Exercício · avaliação heurística de um app'].map(
+  (titulo, i) => ({ id: `e${i}`, cadernoId: 'pos', titulo, ordem: i, feita: i < 2 }),
+)
+worst.etapas = [
+  { id: 'we0', cadernoId: 'pos', titulo: 'Assistir https://cursos.example.com/pos-ux/modulo-03/aula-07-heuristicas-de-usabilidade-nielsen-1994-revisitadas e fazer o exercício da semana 3 antes da live', ordem: 0, feita: false },
+  { id: 'we1', cadernoId: 'pos', titulo: 'Benachrichtigungseinstellungenverwaltungsleitfaden', ordem: 1, feita: true },
+]
+huge.etapas = Array.from({ length: 300 }, (_, i) => ({ id: `he${i}`, cadernoId: 'h0', titulo: `Etapa ${i + 1}`, ordem: i, feita: i < 40 }))
 
 // notas ligadas a sessões, pra testar o fechamento
 for (const x of demo.notas) if (x.cadernoId === 'pos') x.sessaoId = 's1'

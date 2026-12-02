@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { LIMITE } from '../config'
 import { repo } from '../data'
-import { CORES, type Caderno, type Sessao } from '../data/types'
+import { CORES, type Caderno, type Etapa, type Sessao } from '../data/types'
 import { duracao } from '../lib/format'
 import { gravar, ler } from '../lib/local'
 
@@ -17,19 +17,32 @@ export function FormSessao({
   cadernos,
   ultima,
   cadernoPedido,
+  etapa,
+  proxima,
 }: {
   cadernos: Caderno[]
   ultima: Sessao | null
   cadernoPedido?: string | null
+  /** etapa escolhida na trilha (vem de "Estudar") */
+  etapa?: Etapa | null
+  /** próxima etapa da trilha do último caderno: vira o "continuar" */
+  proxima?: Etapa | null
 }) {
   const navegar = useNavigate()
-  const ultimaValida = ultima && ultima.cadernoId && cadernos.some((c) => c.id === ultima.cadernoId) ? ultima : null
-  const podeContinuar = !!ultimaValida && (!cadernoPedido || cadernoPedido === ultimaValida.cadernoId)
+  // "continuar" = próxima etapa da trilha, se houver; senão a intenção da última sessão
+  const sugestao = proxima
+    ? { cadernoId: proxima.cadernoId, intencao: proxima.titulo, etapaId: proxima.id as string | null, rotulo: 'Próxima da trilha' }
+    : ultima?.cadernoId && ultima.intencao
+      ? { cadernoId: ultima.cadernoId, intencao: ultima.intencao, etapaId: null, rotulo: 'Continuar de onde parou' }
+      : null
+  const ultimaValida = sugestao && cadernos.some((c) => c.id === sugestao.cadernoId) ? sugestao : null
+  const podeContinuar = !etapa && !!ultimaValida && (!cadernoPedido || cadernoPedido === ultimaValida.cadernoId)
   const [continuar, setContinuar] = useState(podeContinuar)
   const [cadernoId, setCadernoId] = useState(
     cadernoPedido && cadernos.some((c) => c.id === cadernoPedido) ? cadernoPedido : (ultimaValida?.cadernoId ?? cadernos[0]?.id ?? ''),
   )
-  const [intencao, setIntencao] = useState('')
+  const [intencao, setIntencao] = useState(etapa?.titulo ?? '')
+  const [etapaId, setEtapaId] = useState<string | null>(etapa?.id ?? null)
   const [min, setMin] = useState<number | null>(() => ler<number | null>('duracao', 50))
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -48,6 +61,7 @@ export function FormSessao({
         cadernoId: cidFinal,
         intencao: continuar && ultimaValida ? ultimaValida.intencao : intencao || null,
         duracaoPlanejada: min,
+        etapaId: continuar && ultimaValida ? ultimaValida.etapaId : etapaId,
       })
       navegar(`/sessao/${s.id}`)
     } catch (err) {
@@ -61,7 +75,7 @@ export function FormSessao({
       {podeContinuar && cadernoDaUltima && (
         <button type="button" className={continuar ? 'continue on' : 'continue'} aria-pressed={continuar} onClick={() => setContinuar(true)}>
           <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, flex: 1 }}>
-            <span style={{ fontSize: 12, color: 'var(--accent-ink)', fontWeight: 500 }}>Continuar de onde parou</span>
+            <span style={{ fontSize: 12, color: 'var(--accent-ink)', fontWeight: 500 }}>{ultimaValida!.rotulo}</span>
             <span style={{ fontSize: 16, fontWeight: 500, overflowWrap: 'anywhere' }}>{ultimaValida!.intencao}</span>
             <span className="meta clip">{cadernoDaUltima.nome}</span>
           </span>
@@ -70,7 +84,7 @@ export function FormSessao({
       )}
 
       <div className="field">
-        <label className="label" htmlFor="intencao">{podeContinuar ? 'ou escreva outra intenção' : 'Intenção da sessão'}</label>
+        <label className="label" htmlFor="intencao">{podeContinuar ? 'ou escreva outra intenção' : etapaId ? 'Etapa da trilha' : 'Intenção da sessão'}</label>
         <input
           id="intencao"
           name="intencao"
@@ -80,7 +94,10 @@ export function FormSessao({
           placeholder="Ex.: Heurísticas de Nielsen — módulo 3"
           value={intencao}
           onFocus={() => setContinuar(false)}
-          onChange={(e) => setIntencao(e.target.value)}
+          onChange={(e) => {
+            setIntencao(e.target.value)
+            setEtapaId(null)
+          }}
         />
       </div>
 

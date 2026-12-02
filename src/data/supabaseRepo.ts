@@ -1,6 +1,6 @@
 import { estadoInicial } from '../lib/fsrs'
 import { supabase } from '../lib/supabase'
-import type { Caderno, Cartao, CartaoNaFila, Cor, Nota, Repo, Sessao, TipoCartao } from './types'
+import type { Caderno, Cartao, CartaoNaFila, Cor, Etapa, Nota, Repo, Sessao, TipoCartao } from './types'
 
 interface LinhaCaderno {
   id: string
@@ -37,8 +37,18 @@ interface LinhaCartao {
   last_review: string | null
   cadernos?: { nome: string; cor: Cor } | null
 }
+interface LinhaEtapa {
+  id: string
+  caderno_id: string
+  titulo: string
+  ordem: number
+  feita: boolean
+}
+const etapa = (r: LinhaEtapa): Etapa => ({ id: r.id, cadernoId: r.caderno_id, titulo: r.titulo, ordem: r.ordem, feita: r.feita })
+
 interface LinhaSessao {
   id: string
+  etapa_id: string | null
   caderno_id: string | null
   intencao: string | null
   duracao_planejada: number | null
@@ -83,6 +93,7 @@ const cartao = (r: LinhaCartao): Cartao => ({
 })
 const sessao = (r: LinhaSessao): Sessao => ({
   id: r.id,
+  etapaId: r.etapa_id,
   cadernoId: r.caderno_id,
   intencao: r.intencao,
   duracaoPlanejada: r.duracao_planejada,
@@ -100,7 +111,7 @@ const CAMPOS_CADERNO = 'id, nome, cor, updated_at, notas(count)'
 const CAMPOS_NOTA = 'id, caderno_id, sessao_id, texto, created_at, updated_at'
 const CAMPOS_CARTAO =
   'id, caderno_id, nota_id, tipo, frente, verso, created_at, due, stability, difficulty, elapsed_days, scheduled_days, learning_steps, reps, lapses, state, last_review'
-const CAMPOS_SESSAO = 'id, caderno_id, intencao, duracao_planejada, iniciada_em, encerrada_em, recordar'
+const CAMPOS_SESSAO = 'id, etapa_id, caderno_id, intencao, duracao_planejada, iniciada_em, encerrada_em, recordar'
 /** Sessões abertas há mais que isso são consideradas esquecidas. */
 const SESSAO_MAX_HORAS = 12
 
@@ -237,12 +248,31 @@ export const supabaseRepo: Repo = {
     return { sessoes: rows.map((r) => ({ iniciadaEm: r.iniciada_em, encerradaEm: r.encerrada_em })), cartoesNovos: k.count ?? 0 }
   },
 
+  // ── trilha ──
+  async listarEtapas(cadernoId) {
+    const rows = ok(await supabase.from('etapas').select('id, caderno_id, titulo, ordem, feita').eq('caderno_id', cadernoId).order('ordem'))
+    return (rows as LinhaEtapa[]).map(etapa)
+  },
+  async buscarEtapa(id) {
+    const row = ok(await supabase.from('etapas').select('id, caderno_id, titulo, ordem, feita').eq('id', id).maybeSingle())
+    return row ? etapa(row as LinhaEtapa) : null
+  },
+  async criarEtapas(cadernoId, titulos) {
+    if (!titulos.length) return
+    const ult = ok(await supabase.from('etapas').select('ordem').eq('caderno_id', cadernoId).order('ordem', { ascending: false }).limit(1)) as { ordem: number }[]
+    const base = (ult[0]?.ordem ?? -1) + 1
+    ok(await supabase.from('etapas').insert(titulos.map((titulo, i) => ({ caderno_id: cadernoId, titulo, ordem: base + i }))))
+  },
+  async marcarEtapa(id, feita) {
+    ok(await supabase.from('etapas').update({ feita }).eq('id', id))
+  },
+
   // ── sessões ──
   async criarSessao(d) {
     const row = ok(
       await supabase
         .from('sessoes')
-        .insert({ caderno_id: d.cadernoId, intencao: d.intencao?.trim() || null, duracao_planejada: d.duracaoPlanejada })
+        .insert({ caderno_id: d.cadernoId, etapa_id: d.etapaId ?? null, intencao: d.intencao?.trim() || null, duracao_planejada: d.duracaoPlanejada })
         .select(CAMPOS_SESSAO)
         .single(),
     )

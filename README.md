@@ -11,6 +11,7 @@ Publicado em **https://leandranb.github.io/margem/**
 3. ✅ Sessão de foco (timer, intenção, notas ao lado)
 4. ✅ Fechamento (recordar → comparar → cartões)
 5. ✅ Hoje (tela inicial)
+6. ✅ Importar trilha (cronograma → cadernos e etapas, sem IA no app)
 
 ## Configurar o Supabase (uma vez)
 
@@ -43,10 +44,11 @@ links sem espaço, listas vazias e listas gigantes. Não existe no app publicado
 src/
   config.ts            chaves públicas + limites (iguais aos do banco)
   data/                tipos, repo do Supabase, repo de teste e fixtures
-  pages/               Entrar, Hoje, Cadernos, Caderno, NovaSessao, Sessao, Fechamento, Revisar
+  pages/               Entrar, Hoje, Cadernos, Caderno, NovaSessao, Sessao, Fechamento, Revisar, Importar
   components/          Layout, seletor de cor, texto com links, chave de dados
   lib/format.ts        números, plural, durações, datas relativas
   lib/fsrs.ts          agendamento das revisões (ts-fsrs)
   lib/timer.ts         relógio da sessão de foco
+  lib/trilha.ts        pedido pro Claude + leitura da resposta colada
 supabase/schema.sql    tabelas, limites e segurança (RLS)
 ```

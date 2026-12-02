@@ -49,6 +49,7 @@ export function Sessao() {
     setEncerrando(true)
     try {
       await repo.encerrarSessao(sessao.id)
+      if (sessao.etapaId) await repo.marcarEtapa(sessao.etapaId, true).catch(() => {})
       r?.limpar()
       navegar(`/sessao/${sessao.id}/fechamento`)
     } catch (e) {

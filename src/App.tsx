@@ -5,6 +5,7 @@ import { Cadernos } from './pages/Cadernos'
 import { Entrar } from './pages/Entrar'
 import { Fechamento } from './pages/Fechamento'
 import { Hoje } from './pages/Hoje'
+import { Importar } from './pages/Importar'
 import { NovaSessao } from './pages/NovaSessao'
 import { Revisar } from './pages/Revisar'
 import { Sessao } from './pages/Sessao'
@@ -22,6 +23,7 @@ function Rotas() {
       <Route path="/sessao/:id" element={<Sessao />} />
       <Route path="/sessao/:id/fechamento" element={<Fechamento />} />
       <Route path="/revisar" element={<Revisar />} />
+      <Route path="/importar" element={<Importar />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
