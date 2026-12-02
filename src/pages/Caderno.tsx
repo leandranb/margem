@@ -75,7 +75,7 @@ export function Caderno() {
       <Layout estreito>
         <div className="empty">
           <p>Esse caderno não existe mais.</p>
-          <Link to="/" className="btn quiet small">Voltar pros cadernos</Link>
+          <Link to="/cadernos" className="btn quiet small">Voltar pros cadernos</Link>
         </div>
       </Layout>
     )
@@ -84,7 +84,7 @@ export function Caderno() {
   return (
     <Layout estreito>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <Link to="/" className="btn text" style={{ alignSelf: 'flex-start', marginLeft: -12 }}>‹ Cadernos</Link>
+        <Link to="/cadernos" className="btn text" style={{ alignSelf: 'flex-start', marginLeft: -12 }}>‹ Cadernos</Link>
         {editandoCaderno ? (
           <EditarCaderno
             caderno={caderno}
@@ -93,7 +93,7 @@ export function Caderno() {
               if (dados) setCaderno({ ...caderno, ...dados })
               setEditandoCaderno(false)
             }}
-            onApagado={() => navegar('/')}
+            onApagado={() => navegar('/cadernos')}
           />
         ) : (
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>

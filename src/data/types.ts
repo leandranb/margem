@@ -117,6 +117,9 @@ export interface Repo {
   filaDeRevisao(limite: number): Promise<CartaoNaFila[]>
   registrarRevisao(cartaoId: string, novoEstado: EstadoFsrs, registro: RegistroRevisao): Promise<void>
 
+  devidosPorCaderno(): Promise<{ cadernoId: string; nome: string; cor: Cor; n: number }[]>
+  semana(desde: Date): Promise<{ sessoes: Pick<Sessao, 'iniciadaEm' | 'encerradaEm'>[]; cartoesNovos: number }>
+
   criarSessao(dados: { cadernoId: string; intencao: string | null; duracaoPlanejada: number | null }): Promise<Sessao>
   buscarSessao(id: string): Promise<Sessao | null>
   sessaoAberta(): Promise<Sessao | null>

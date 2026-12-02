@@ -25,6 +25,11 @@ const n = (id: string, cadernoId: string, texto: string, criadaEm: string): Nota
   atualizadaEm: criadaEm,
 })
 const c = (id: string, nome: string, cor: Cor, atualizadoEm: string) => ({ id, nome, cor, atualizadoEm })
+/** Sessão encerrada há `diasAtras` dias, com `min` minutos. */
+const sess = (id: string, cadernoId: string, intencao: string, duracaoPlanejada: number | null, diasAtras: number, min: number): Sessao => {
+  const ini = agora - diasAtras * 86400000 - min * 60000
+  return { id, cadernoId, intencao, duracaoPlanejada, iniciadaEm: new Date(ini).toISOString(), encerradaEm: new Date(ini + min * 60000).toISOString() }
+}
 /** Cartão vencido (due no passado), com histórico simulado. */
 const k = (id: string, cadernoId: string, notaId: string | null, tipo: TipoCartao, frente: string, verso: string, reps = 0): Cartao => ({
   ...estadoInicial(new Date(agora - 86400000)),
@@ -55,7 +60,11 @@ const demo: Semente = {
     k('k2', 'pos', 'n3', 'lacuna', 'Controle e liberdade: uma […] clara — desfazer e refazer.', 'saída de emergência'),
     k('k3', 'dussel', 'n4', 'pergunta', 'Qual é o ponto de partida da ética da libertação, segundo Dussel?', 'A vítima: quem é negado ou excluído pelo sistema vigente.', 4),
   ],
-  sessoes: [{ id: 's1', cadernoId: 'pos', intencao: 'Heurísticas de Nielsen — módulo 3', duracaoPlanejada: 50, iniciadaEm: dias(1), encerradaEm: dias(1) }],
+  sessoes: [
+    sess('s1', 'pos', 'Heurísticas de Nielsen — módulo 3', 50, 1, 25),
+    sess('s2', 'dussel', 'Ética da Libertação, cap. 1', 50, 0.2, 60),
+    sess('s3', 'pos', 'Leituras do módulo 2', 25, 2, 40),
+  ],
 }
 
 const worst: Semente = {
@@ -79,6 +88,7 @@ const worst: Semente = {
     k('wk4', 'vn', 'w5', 'pergunta', '<b>Xin chào</b> &amp; Đặng Thị Ngọc Hân 👩🏽‍💻?', '**Olá**'),
   ],
   sessoes: [
+    sess('ws0', 'pos', 'Maratona de véspera', null, 1, 600),
     { id: 'ws1', cadernoId: 'pos', intencao: 'Assistir https://cursos.example.com/pos-ux/modulo-03/aula-07-heuristicas-de-usabilidade-nielsen-1994-revisitadas e anotar tudo', duracaoPlanejada: 180, iniciadaEm: new Date(agora - 2 * 3600000 - 5 * 60000).toISOString(), encerradaEm: null },
   ],
 }

@@ -18,7 +18,8 @@ export function Layout({ children, estreito }: { children: ReactNode; estreito?:
     repo.sessaoAberta().then(setAberta, () => setAberta(null))
   }, [pathname])
 
-  const atual = (p: string) => (p === '/' ? pathname === '/' || pathname.startsWith('/c/') : pathname.startsWith(p)) ? 'page' : undefined
+  const atual = (p: string) =>
+    (p === '/' ? pathname === '/' : p === '/cadernos' ? pathname === '/cadernos' || pathname.startsWith('/c/') : pathname.startsWith(p)) ? 'page' : undefined
   return (
     <div className="page">
       <a href="#conteudo" className="skip" onClick={(e) => { e.preventDefault(); document.getElementById('conteudo')?.focus() }}>Pular pro conteúdo</a>
@@ -29,7 +30,8 @@ export function Layout({ children, estreito }: { children: ReactNode; estreito?:
             <span className="brand-name" translate="no">margem</span>
           </Link>
           <nav className="nav" aria-label="Principal">
-            <Link to="/" aria-current={atual('/')}>Cadernos</Link>
+            <Link to="/" aria-current={atual('/')}>Hoje</Link>
+            <Link to="/cadernos" aria-current={atual('/cadernos')}>Cadernos</Link>
             <Link to="/sessao/nova" aria-current={atual('/sessao')}>Foco</Link>
             <Link to="/revisar" aria-current={atual('/revisar')}>
               Revisar

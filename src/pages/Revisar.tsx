@@ -105,7 +105,7 @@ export function Revisar() {
           <span className="brand-mark" aria-hidden="true">¶ · ¶ · ¶</span>
           <h1 className="h2">Revisão feita.</h1>
           <p className="muted">{plural(feitos, 'resposta', 'respostas')} hoje. Bom descanso pra memória.</p>
-          <Link to="/" className="btn quiet">Voltar pros cadernos</Link>
+          <Link to="/" className="btn quiet">Voltar pra Hoje</Link>
         </section>
       )}
 

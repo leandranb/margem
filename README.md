@@ -10,7 +10,7 @@ Publicado em **https://leandranb.github.io/margem/**
 2. ✅ Cartões (pergunta / lacuna) e revisão com FSRS
 3. ✅ Sessão de foco (timer, intenção, notas ao lado)
 4. ⏳ Fechamento (recordar → comparar → cartões)
-5. ⏳ Hoje (tela inicial)
+5. ✅ Hoje (tela inicial)
 
 ## Configurar o Supabase (uma vez)
 
@@ -43,7 +43,7 @@ links sem espaço, listas vazias e listas gigantes. Não existe no app publicado
 src/
   config.ts            chaves públicas + limites (iguais aos do banco)
   data/                tipos, repo do Supabase, repo de teste e fixtures
-  pages/               Entrar, Cadernos, Caderno, NovaSessao, Sessao, Revisar
+  pages/               Entrar, Hoje, Cadernos, Caderno, NovaSessao, Sessao, Revisar
   components/          Layout, seletor de cor, texto com links, chave de dados
   lib/format.ts        números, plural, durações, datas relativas
   lib/fsrs.ts          agendamento das revisões (ts-fsrs)

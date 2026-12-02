@@ -212,6 +212,29 @@ export const supabaseRepo: Repo = {
     ok(await supabase.from('revisoes').insert({ cartao_id: cartaoId, ...registro }))
   },
 
+  async devidosPorCaderno() {
+    const rows = ok(
+      await supabase.from('cartoes').select('caderno_id, cadernos(nome, cor)').eq('suspenso', false).lte('due', new Date().toISOString()).limit(5000),
+    ) as unknown as { caderno_id: string; cadernos: { nome: string; cor: Cor } | null }[]
+    const mapa = new Map<string, { cadernoId: string; nome: string; cor: Cor; n: number }>()
+    for (const r of rows) {
+      const g = mapa.get(r.caderno_id) ?? { cadernoId: r.caderno_id, nome: r.cadernos?.nome ?? '', cor: r.cadernos?.cor ?? 'grafite', n: 0 }
+      g.n++
+      mapa.set(r.caderno_id, g)
+    }
+    return [...mapa.values()].sort((a, b) => b.n - a.n)
+  },
+  async semana(desde) {
+    const iso = desde.toISOString()
+    const [s, k] = await Promise.all([
+      supabase.from('sessoes').select('iniciada_em, encerrada_em').gte('iniciada_em', iso),
+      supabase.from('cartoes').select('id', { count: 'exact', head: true }).gte('created_at', iso),
+    ])
+    if (k.error) throw new Error(k.error.message)
+    const rows = ok(s) as { iniciada_em: string; encerrada_em: string | null }[]
+    return { sessoes: rows.map((r) => ({ iniciadaEm: r.iniciada_em, encerradaEm: r.encerrada_em })), cartoesNovos: k.count ?? 0 }
+  },
+
   // ── sessões ──
   async criarSessao(d) {
     const row = ok(

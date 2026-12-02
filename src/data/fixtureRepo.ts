@@ -128,6 +128,25 @@ export function criarFixtureRepo(semente: Semente): Repo {
       if (k) Object.assign(k, novoEstado)
     },
 
+    async devidosPorCaderno() {
+      await espera()
+      const mapa = new Map<string, { cadernoId: string; nome: string; cor: Caderno['cor']; n: number }>()
+      for (const k of devidos()) {
+        const c = cadernos.find((x) => x.id === k.cadernoId)
+        const g = mapa.get(k.cadernoId) ?? { cadernoId: k.cadernoId, nome: c?.nome ?? '', cor: c?.cor ?? 'grafite', n: 0 }
+        g.n++
+        mapa.set(k.cadernoId, g)
+      }
+      return [...mapa.values()].sort((a, b) => b.n - a.n)
+    },
+    async semana(desde) {
+      await espera()
+      const iso = desde.toISOString()
+      return {
+        sessoes: sessoes.filter((s) => s.iniciadaEm >= iso).map((s) => ({ iniciadaEm: s.iniciadaEm, encerradaEm: s.encerradaEm })),
+        cartoesNovos: cartoes.filter((k) => k.criadoEm >= iso).length,
+      }
+    },
     async criarSessao(d) {
       await espera()
       const s: Sessao = { id: uid(), cadernoId: d.cadernoId, intencao: d.intencao?.trim() || null, duracaoPlanejada: d.duracaoPlanejada, iniciadaEm: agoraIso(), encerradaEm: null }
