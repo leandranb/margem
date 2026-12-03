@@ -2,10 +2,13 @@ import { estadoInicial } from '../lib/fsrs'
 import { supabase } from '../lib/supabase'
 import type { Caderno, Cartao, CartaoNaFila, Cor, Etapa, Nota, Repo, Sessao, TipoCartao } from './types'
 
+const CAMPOS_ETAPA = 'id, caderno_id, titulo, secao, ordem, feita'
+
 interface LinhaCaderno {
   id: string
   nome: string
   cor: Cor
+  resumo: string | null
   updated_at: string
   notas?: { count: number }[]
 }
@@ -41,10 +44,11 @@ interface LinhaEtapa {
   id: string
   caderno_id: string
   titulo: string
+  secao: string | null
   ordem: number
   feita: boolean
 }
-const etapa = (r: LinhaEtapa): Etapa => ({ id: r.id, cadernoId: r.caderno_id, titulo: r.titulo, ordem: r.ordem, feita: r.feita })
+const etapa = (r: LinhaEtapa): Etapa => ({ id: r.id, cadernoId: r.caderno_id, titulo: r.titulo, secao: r.secao, ordem: r.ordem, feita: r.feita })
 
 interface LinhaSessao {
   id: string
@@ -61,6 +65,7 @@ const caderno = (r: LinhaCaderno): Caderno => ({
   id: r.id,
   nome: r.nome,
   cor: r.cor,
+  resumo: r.resumo,
   atualizadoEm: r.updated_at,
   totalNotas: r.notas?.[0]?.count ?? 0,
 })
@@ -107,7 +112,7 @@ function ok<T>(res: { data: T; error: { message: string } | null }): T {
   return res.data
 }
 
-const CAMPOS_CADERNO = 'id, nome, cor, updated_at, notas(count)'
+const CAMPOS_CADERNO = 'id, nome, cor, resumo, updated_at, notas(count)'
 const CAMPOS_NOTA = 'id, caderno_id, sessao_id, texto, created_at, updated_at'
 const CAMPOS_CARTAO =
   'id, caderno_id, nota_id, tipo, frente, verso, created_at, due, stability, difficulty, elapsed_days, scheduled_days, learning_steps, reps, lapses, state, last_review'
@@ -130,7 +135,7 @@ export const supabaseRepo: Repo = {
     return caderno(row as LinhaCaderno)
   },
   async editarCaderno(id, dados) {
-    ok(await supabase.from('cadernos').update({ ...dados, ...(dados.nome ? { nome: dados.nome.trim() } : {}) }).eq('id', id))
+    ok(await supabase.from('cadernos').update({ ...dados, ...(dados.nome ? { nome: dados.nome.trim() } : {}), ...(dados.resumo !== undefined ? { resumo: dados.resumo?.trim() || null } : {}) }).eq('id', id))
   },
   async apagarCaderno(id) {
     ok(await supabase.from('cadernos').delete().eq('id', id))
@@ -250,18 +255,26 @@ export const supabaseRepo: Repo = {
 
   // ── trilha ──
   async listarEtapas(cadernoId) {
-    const rows = ok(await supabase.from('etapas').select('id, caderno_id, titulo, ordem, feita').eq('caderno_id', cadernoId).order('ordem'))
+    const rows = ok(await supabase.from('etapas').select(CAMPOS_ETAPA).eq('caderno_id', cadernoId).order('ordem'))
     return (rows as LinhaEtapa[]).map(etapa)
   },
   async buscarEtapa(id) {
-    const row = ok(await supabase.from('etapas').select('id, caderno_id, titulo, ordem, feita').eq('id', id).maybeSingle())
+    const row = ok(await supabase.from('etapas').select(CAMPOS_ETAPA).eq('id', id).maybeSingle())
     return row ? etapa(row as LinhaEtapa) : null
   },
-  async criarEtapas(cadernoId, titulos) {
-    if (!titulos.length) return
+  async criarEtapas(cadernoId, itens) {
+    if (!itens.length) return
     const ult = ok(await supabase.from('etapas').select('ordem').eq('caderno_id', cadernoId).order('ordem', { ascending: false }).limit(1)) as { ordem: number }[]
     const base = (ult[0]?.ordem ?? -1) + 1
-    ok(await supabase.from('etapas').insert(titulos.map((titulo, i) => ({ caderno_id: cadernoId, titulo, ordem: base + i }))))
+    for (let i = 0; i < itens.length; i += 500) {
+      ok(await supabase.from('etapas').insert(itens.slice(i, i + 500).map((e, k) => ({ caderno_id: cadernoId, titulo: e.titulo, secao: e.secao, ordem: base + i + k }))))
+    }
+  },
+  async salvarTrilha(cadernoId, etapas, apagar) {
+    if (apagar.length) ok(await supabase.from('etapas').delete().in('id', apagar))
+    if (etapas.length) {
+      ok(await supabase.from('etapas').upsert(etapas.map((e, i) => ({ id: e.id, caderno_id: cadernoId, titulo: e.titulo.trim(), secao: e.secao?.trim() || null, ordem: i, feita: e.feita }))))
+    }
   },
   async marcarEtapa(id, feita) {
     ok(await supabase.from('etapas').update({ feita }).eq('id', id))

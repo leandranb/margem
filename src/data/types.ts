@@ -12,6 +12,8 @@ export interface Caderno {
   id: string
   nome: string
   cor: Cor
+  /** do que se trata o caderno, em 2–3 frases */
+  resumo: string | null
   totalNotas: number
   atualizadoEm: string
 }
@@ -88,8 +90,15 @@ export interface Etapa {
   id: string
   cadernoId: string
   titulo: string
+  /** disciplina / seção dentro da trilha; null = sem seção */
+  secao: string | null
   ordem: number
   feita: boolean
+}
+
+export interface NovaEtapa {
+  titulo: string
+  secao: string | null
 }
 
 export interface Sessao {
@@ -110,7 +119,7 @@ export interface Repo {
   listarCadernos(): Promise<Caderno[]>
   buscarCaderno(id: string): Promise<Caderno | null>
   criarCaderno(nome: string, cor: Cor): Promise<Caderno>
-  editarCaderno(id: string, dados: { nome?: string; cor?: Cor }): Promise<void>
+  editarCaderno(id: string, dados: { nome?: string; cor?: Cor; resumo?: string | null }): Promise<void>
   apagarCaderno(id: string): Promise<void>
 
   listarNotas(cadernoId: string, offset: number, limite: number): Promise<PaginaNotas>
@@ -133,7 +142,9 @@ export interface Repo {
 
   listarEtapas(cadernoId: string): Promise<Etapa[]>
   buscarEtapa(id: string): Promise<Etapa | null>
-  criarEtapas(cadernoId: string, titulos: string[]): Promise<void>
+  criarEtapas(cadernoId: string, itens: NovaEtapa[]): Promise<void>
+  /** grava a trilha editada: títulos, seções, ordem e feitas; apaga as removidas */
+  salvarTrilha(cadernoId: string, etapas: Etapa[], apagar: string[]): Promise<void>
   marcarEtapa(id: string, feita: boolean): Promise<void>
 
   criarSessao(dados: { cadernoId: string; intencao: string | null; duracaoPlanejada: number | null; etapaId?: string | null }): Promise<Sessao>

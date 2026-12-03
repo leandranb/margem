@@ -10,4 +10,6 @@ export const LIMITE = {
   intencao: 140,
   cartao: 2000,
   recordar: 4000,
+  secao: 80,
+  resumo: 600,
 } as const

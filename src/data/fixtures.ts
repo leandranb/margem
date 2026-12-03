@@ -25,7 +25,7 @@ const n = (id: string, cadernoId: string, texto: string, criadaEm: string): Nota
   criadaEm,
   atualizadaEm: criadaEm,
 })
-const c = (id: string, nome: string, cor: Cor, atualizadoEm: string) => ({ id, nome, cor, atualizadoEm })
+const c = (id: string, nome: string, cor: Cor, atualizadoEm: string, resumo: string | null = null) => ({ id, nome, cor, resumo, atualizadoEm })
 /** Sessão encerrada há `diasAtras` dias, com `min` minutos. */
 const sess = (id: string, cadernoId: string, intencao: string, duracaoPlanejada: number | null, diasAtras: number, min: number): Sessao => {
   const ini = agora - diasAtras * 86400000 - min * 60000
@@ -49,7 +49,7 @@ const k = (id: string, cadernoId: string, notaId: string | null, tipo: TipoCarta
 })
 
 const demo: Semente = {
-  cadernos: [c('pos', 'Pós UX · PUCRS', 'verde', horas(2)), c('dussel', 'Filosofia · Dussel', 'lilas', dias(3))],
+  cadernos: [c('pos', 'Pós UX · PUCRS', 'verde', horas(2), 'Pós-graduação em User Experience Design: fundamentos de UX, pesquisa com usuários, arquitetura da informação e design de interação, com projeto final aplicado.'), c('dussel', 'Filosofia · Dussel', 'lilas', dias(3))],
   notas: [
     n('n1', 'pos', 'Visibilidade do status do sistema: a pessoa sempre sabe o que está acontecendo, com retorno em tempo razoável.', horas(2)),
     n('n2', 'pos', 'Correspondência com o mundo real: usar a linguagem e os conceitos de quem usa, não os do sistema.', horas(3)),
@@ -70,7 +70,7 @@ const demo: Semente = {
 
 const worst: Semente = {
   cadernos: [
-    c('pos', 'Pós-graduação em User Experience Design · PUCRS Online 2026', 'verde', 'agora'),
+    c('pos', 'Pós-graduação em User Experience Design · PUCRS Online 2026', 'verde', 'agora', 'Curso de 18 meses com 24 disciplinas. '.repeat(14).trim()),
     c('de', 'Benachrichtigungseinstellungenverwaltung', 'azul', dias(400)),
     c('vn', 'Đặng Thị Ngọc Hân — Tiếng Việt 👩🏽‍💻', 'ocre', dias(9)),
     c('vazio', 'J', 'grafite', dias(1)),
@@ -112,14 +112,22 @@ const huge: Semente = {
   sessoes: [],
 }
 
-demo.etapas = ['Aula 1 · O que é UX e por que importa', 'Aula 2 · Heurísticas de Nielsen', 'Leitura · Norman, cap. 1', 'Exercício · avaliação heurística de um app'].map(
-  (titulo, i) => ({ id: `e${i}`, cadernoId: 'pos', titulo, ordem: i, feita: i < 2 }),
-)
-worst.etapas = [
-  { id: 'we0', cadernoId: 'pos', titulo: 'Assistir https://cursos.example.com/pos-ux/modulo-03/aula-07-heuristicas-de-usabilidade-nielsen-1994-revisitadas e fazer o exercício da semana 3 antes da live', ordem: 0, feita: false },
-  { id: 'we1', cadernoId: 'pos', titulo: 'Benachrichtigungseinstellungenverwaltungsleitfaden', ordem: 1, feita: true },
-]
-huge.etapas = Array.from({ length: 300 }, (_, i) => ({ id: `he${i}`, cadernoId: 'h0', titulo: `Etapa ${i + 1}`, ordem: i, feita: i < 40 }))
+const et = (cadernoId: string, prefixo: string, grupos: [string | null, string[]][], feitas = 0): Etapa[] => {
+  const out: Etapa[] = []
+  for (const [secao, titulos] of grupos) for (const titulo of titulos) out.push({ id: `${prefixo}${out.length}`, cadernoId, titulo, secao, ordem: out.length, feita: out.length < feitas })
+  return out
+}
+demo.etapas = et('pos', 'e', [
+  ['Fundamentos de UX', ['Aula · O que é UX e por que importa', 'Aula · Heurísticas de Nielsen', 'Leitura · Norman, cap. 1']],
+  ['Pesquisa com Usuários', ['Aula · Entrevistas em profundidade (parte 1)', 'Aula · Entrevistas em profundidade (parte 2)', 'Exercício · roteiro de entrevista']],
+  ['Arquitetura da Informação', ['Aula · Card sorting', 'Leitura · Rosenfeld, cap. 2']],
+], 3)
+worst.etapas = et('pos', 'we', [
+  ['Pós-graduação em User Experience Design — Disciplina Optativa de Métodos Avançados de Pesquisa', ['Aula · Aula 01 - Daniel Goleman parte 2 (40min)', 'Assistir https://cursos.example.com/pos-ux/modulo-03/aula-07-heuristicas-de-usabilidade-nielsen-1994-revisitadas e fazer o exercício da semana 3 antes da live']],
+  [null, ['Benachrichtigungseinstellungenverwaltungsleitfaden', 'ok']],
+  ['J', ['Aula · Đặng Thị Ngọc Hân 👩🏽‍💻']],
+], 1)
+huge.etapas = et('h0', 'he', Array.from({ length: 30 }, (_, d) => [`Disciplina ${d + 1}`, Array.from({ length: 10 }, (_, i) => `Aula · tema ${d + 1}.${i + 1}`)] as [string, string[]]), 40)
 
 // notas ligadas a sessões, pra testar o fechamento
 for (const x of demo.notas) if (x.cadernoId === 'pos') x.sessaoId = 's1'

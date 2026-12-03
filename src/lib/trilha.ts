@@ -1,29 +1,39 @@
 import { LIMITE } from '../config'
 
 /** Texto que a pessoa copia e leva pro Claude junto com o cronograma. */
-export const PEDIDO_TRILHA = `Transforme o cronograma abaixo numa trilha de estudos.
+export const PEDIDO_TRILHA = `Organize o cronograma abaixo numa trilha de estudos, agrupada por disciplina.
 
 Responda só com um bloco de código JSON, neste formato:
-{"modulos":[{"nome":"Nome curto do módulo","etapas":["Etapa 1","Etapa 2"]}]}
+{"resumo":"Do que se trata o curso, em 2 ou 3 frases.",
+ "modulos":[
+  {"nome":"Pesquisa com Usuários","resumo":"Do que trata a disciplina, em 1 ou 2 frases.","etapas":[
+    "Aula · Entrevistas em profundidade (parte 1)",
+    "Aula · Entrevistas em profundidade (parte 2)",
+    "Leitura · Portigal, cap. 2",
+    "Exercício · Roteiro de entrevista"
+  ]}
+]}
 
 Regras:
-- Um módulo por disciplina ou bloco do cronograma, na ordem do curso.
-- Nome do módulo com até 60 caracteres.
-- Cada etapa do tamanho de uma sessão de 25 a 50 minutos: uma aula, um capítulo, um exercício. Até 140 caracteres.
-- Comece cada etapa pelo tipo: "Aula ·", "Leitura ·", "Exercício ·", "Revisão ·".
-- Se o cronograma tiver datas, coloque no fim da etapa entre parênteses, ex.: (12/fev).
-- Se um módulo não tiver detalhes, mande "etapas": [].
+- "resumo" geral: do que se trata o curso ou cronograma, em 2 ou 3 frases simples, até 500 caracteres.
+- Cada módulo é uma disciplina (matéria) do curso. O nome é o nome da matéria, até 60 caracteres. Nunca "Aula 1", nunca o nome de professor.
+- As aulas, leituras e exercícios ficam DENTRO da disciplina a que pertencem, na ordem do curso.
+- Título da etapa: tipo + assunto ("Aula ·", "Leitura ·", "Exercício ·", "Revisão ·"). Até 100 caracteres.
+- Não ponha nome de professor nem o nome da disciplina no título da etapa; não comece com "Aula 01 -".
+- Aula dividida em vídeos: "(parte 2)" no fim. Duração e datas, se houver, no fim entre parênteses: (40 min), (12/fev).
+- Disciplina sem detalhes: "etapas": [].
 
 Cronograma:
 [cole aqui, anexe o PDF ou mande uma foto]`
 
 export interface ModuloLido {
   nome: string
+  resumo: string | null
   etapas: string[]
 }
 
 export type Leitura =
-  | { ok: true; modulos: ModuloLido[]; avisos: string[] }
+  | { ok: true; resumo: string | null; modulos: ModuloLido[]; avisos: string[] }
   | { ok: false; erro: string; dica: string }
 
 const MAX_MODULOS = 100
@@ -69,7 +79,8 @@ export function lerResposta(texto: string): Leitura {
       dica: 'Confira se colou o bloco inteiro, até a última chave. Se continuar, peça de novo ao Claude.',
     }
   }
-  const lista = (dados as { modulos?: unknown })?.modulos
+  const raiz = dados as { modulos?: unknown; disciplinas?: unknown }
+  const lista = Array.isArray(dados) ? dados : (raiz?.modulos ?? raiz?.disciplinas)
   if (!Array.isArray(lista) || lista.length === 0) {
     return { ok: false, erro: 'Não encontrei nenhum módulo na resposta.', dica: 'Peça de novo ao Claude usando o pedido do passo 1.' }
   }
@@ -79,13 +90,19 @@ export function lerResposta(texto: string): Leitura {
   let repetidas = 0
   const modulos: ModuloLido[] = []
   for (const m of lista.slice(0, MAX_MODULOS)) {
-    const nomeBruto = typeof (m as ModuloLido)?.nome === 'string' ? (m as ModuloLido).nome : ''
+    const mm = m as { nome?: unknown; disciplina?: unknown; titulo?: unknown; resumo?: unknown; etapas?: unknown; aulas?: unknown }
+    const nomeBruto = [mm?.nome, mm?.disciplina, mm?.titulo].find((x): x is string => typeof x === 'string') ?? ''
     if (!nomeBruto.trim()) continue
     if (nomeBruto.trim().length > LIMITE.nomeCaderno) encurtados++
     const vistas = new Set<string>()
     const etapas: string[] = []
-    for (const e of Array.isArray((m as ModuloLido).etapas) ? (m as ModuloLido).etapas : []) {
-      if (typeof e !== 'string' || !e.trim()) continue
+    const brutas = Array.isArray(mm?.etapas) ? mm.etapas : Array.isArray(mm?.aulas) ? mm.aulas : []
+    for (const item of brutas) {
+      // aceita "texto" ou {titulo, tipo, data}
+      const o = item as { titulo?: unknown; nome?: unknown; tipo?: unknown; data?: unknown }
+      const base = typeof item === 'string' ? item : typeof o?.titulo === 'string' ? o.titulo : typeof o?.nome === 'string' ? o.nome : ''
+      const e = typeof item === 'string' ? item : `${typeof o?.tipo === 'string' && !base.includes('·') ? `${o.tipo} · ` : ''}${base}${typeof o?.data === 'string' ? ` (${o.data})` : ''}`
+      if (!base.trim()) continue
       if (e.trim().length > LIMITE.intencao) encurtados++
       const et = encurtar(e, LIMITE.intencao)
       if (vistas.has(chave(et))) {
@@ -96,12 +113,16 @@ export function lerResposta(texto: string): Leitura {
       etapas.push(et)
       if (etapas.length >= MAX_ETAPAS) break
     }
-    modulos.push({ nome: encurtar(nomeBruto, LIMITE.nomeCaderno), etapas })
+    modulos.push({ nome: encurtar(nomeBruto, LIMITE.nomeCaderno), resumo: typeof mm.resumo === 'string' && mm.resumo.trim() ? encurtar(mm.resumo, LIMITE.resumo) : null, etapas })
   }
   if (!modulos.length) return { ok: false, erro: 'Os módulos vieram sem nome.', dica: 'Peça de novo ao Claude usando o pedido do passo 1.' }
   if (lista.length > MAX_MODULOS) avisos.push(`Só os primeiros ${MAX_MODULOS} módulos foram lidos.`)
   if (encurtados) avisos.push(`${encurtados} ${encurtados === 1 ? 'nome longo foi encurtado' : 'nomes longos foram encurtados'}.`)
   if (repetidas) avisos.push(`${repetidas} ${repetidas === 1 ? 'etapa repetida foi ignorada' : 'etapas repetidas foram ignoradas'}.`)
+  if (modulos.length === 1 && modulos[0].etapas.length > 30) {
+    avisos.push('Veio tudo num módulo só. Se o curso tem disciplinas, peça de novo ao Claude com o pedido atualizado pra agrupar por matéria.')
+  }
   if (cerca && (t.indexOf('```') > 0 || t.lastIndexOf('```') + 3 < t.length)) avisos.push('Ignorei o texto fora do bloco de código.')
-  return { ok: true, modulos, avisos }
+  const resumoGeral = (raiz as { resumo?: unknown })?.resumo
+  return { ok: true, resumo: typeof resumoGeral === 'string' && resumoGeral.trim() ? encurtar(resumoGeral, LIMITE.resumo) : null, modulos, avisos }
 }

@@ -111,6 +111,7 @@ export function Caderno() {
             </button>
           </div>
         )}
+        {!editandoCaderno && caderno.resumo && <Resumo texto={caderno.resumo} />}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
           <div className="seg" role="tablist" aria-label="Ver">
             <button type="button" role="tab" aria-selected={aba === 'trilha'} onClick={() => setAba('trilha')}>
@@ -246,11 +247,12 @@ function EditarCaderno({
 }: {
   caderno: TCaderno
   totalNotas: number
-  onPronto: (dados?: { nome: string; cor: Cor }) => void
+  onPronto: (dados?: { nome: string; cor: Cor; resumo: string | null }) => void
   onApagado: () => void
 }) {
   const [nome, setNome] = useState(caderno.nome)
   const [cor, setCor] = useState<Cor>(caderno.cor)
+  const [resumo, setResumo] = useState(caderno.resumo ?? '')
   const [confirmando, setConfirmando] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -260,8 +262,8 @@ function EditarCaderno({
     if (!nome.trim()) return
     setOcupado(true)
     try {
-      await repo.editarCaderno(caderno.id, { nome, cor })
-      onPronto({ nome: nome.trim(), cor })
+      await repo.editarCaderno(caderno.id, { nome, cor, resumo })
+      onPronto({ nome: nome.trim(), cor, resumo: resumo.trim() || null })
     } catch (err) {
       setErro((err as Error).message)
       setOcupado(false)
@@ -285,6 +287,10 @@ function EditarCaderno({
         <label className="label" htmlFor="renomear">Nome do caderno</label>
         <input id="renomear" className="input" autoFocus maxLength={LIMITE.nomeCaderno} value={nome} onChange={(e) => setNome(e.target.value)} />
       </div>
+      <div className="field">
+        <label className="label" htmlFor="resumo-caderno">Resumo <span className="hint">· do que se trata, opcional</span></label>
+        <textarea id="resumo-caderno" className="textarea" rows={3} maxLength={LIMITE.resumo} value={resumo} onChange={(e) => setResumo(e.target.value)} />
+      </div>
       <SeletorCor valor={cor} onChange={setCor} />
       {erro && <p className="error" role="alert">{erro}</p>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -305,5 +311,20 @@ function EditarCaderno({
         )}
       </div>
     </form>
+  )
+}
+
+function Resumo({ texto }: { texto: string }) {
+  const [aberto, setAberto] = useState(false)
+  const longo = texto.length > 220
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxWidth: 640 }}>
+      <p className={longo && !aberto ? 'muted clamp2' : 'muted'} style={{ lineHeight: 1.55, overflowWrap: 'anywhere' }}>{texto}</p>
+      {longo && (
+        <button type="button" className="btn text" style={{ alignSelf: 'flex-start', marginLeft: -12 }} aria-expanded={aberto} onClick={() => setAberto(!aberto)}>
+          {aberto ? 'mostrar menos' : 'ler o resumo todo'}
+        </button>
+      )}
+    </div>
   )
 }

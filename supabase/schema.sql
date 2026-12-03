@@ -161,3 +161,15 @@ create policy "dono" on public.etapas for all to authenticated
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()) and exists (
     select 1 from public.cadernos c where c.id = caderno_id and c.user_id = (select auth.uid())));
+
+-- ── Trilha aninhada: disciplina/seção de cada etapa ───────────────────────
+alter table public.etapas add column if not exists secao text;
+do $$ begin
+  alter table public.etapas add constraint etapas_secao_tamanho check (secao is null or char_length(secao) <= 80);
+exception when duplicate_object then null; end $$;
+
+-- ── Resumo do caderno (vem da trilha importada ou escrito à mão) ─────────
+alter table public.cadernos add column if not exists resumo text;
+do $$ begin
+  alter table public.cadernos add constraint cadernos_resumo_tamanho check (resumo is null or char_length(resumo) <= 600);
+exception when duplicate_object then null; end $$;

@@ -34,7 +34,7 @@ export function criarFixtureRepo(semente: Semente): Repo {
     },
     async criarCaderno(nome, cor) {
       await espera()
-      const c = { id: uid(), nome: nome.trim(), cor, atualizadoEm: agoraIso() }
+      const c = { id: uid(), nome: nome.trim(), cor, resumo: null as string | null, atualizadoEm: agoraIso() }
       cadernos.push(c)
       return comTotal(c)
     },
@@ -156,10 +156,15 @@ export function criarFixtureRepo(semente: Semente): Repo {
       await espera()
       return etapas.find((e) => e.id === id) ?? null
     },
-    async criarEtapas(cadernoId, titulos) {
+    async criarEtapas(cadernoId, itens) {
       await espera()
       const base = Math.max(-1, ...etapas.filter((e) => e.cadernoId === cadernoId).map((e) => e.ordem)) + 1
-      titulos.forEach((titulo, i) => etapas.push({ id: uid(), cadernoId, titulo, ordem: base + i, feita: false }))
+      itens.forEach((e, i) => etapas.push({ id: uid(), cadernoId, titulo: e.titulo, secao: e.secao, ordem: base + i, feita: false }))
+    },
+    async salvarTrilha(cadernoId, novas, apagar) {
+      await espera()
+      for (let i = etapas.length - 1; i >= 0; i--) if (apagar.includes(etapas[i].id) || (etapas[i].cadernoId === cadernoId && novas.some((n) => n.id === etapas[i].id))) etapas.splice(i, 1)
+      novas.forEach((e, i) => etapas.push({ ...e, cadernoId, titulo: e.titulo.trim(), secao: e.secao?.trim() || null, ordem: i }))
     },
     async marcarEtapa(id, feita) {
       await espera()

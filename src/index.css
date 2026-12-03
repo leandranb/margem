@@ -329,3 +329,57 @@ main { display: contents; }
 .feitas[open] summary { margin-bottom: 12px; }
 .feitas .etapa { border: 0; padding: 4px 0; background: transparent; }
 .nova-etapa { border-style: dashed; background: transparent; }
+
+/* ── trilha aninhada, destino e edição ──────────────── */
+.trilha-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.destino { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.destino legend { margin-bottom: 8px; }
+@media (max-width: 560px) { .destino { grid-template-columns: minmax(0, 1fr); } }
+.opcao { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--paper); cursor: pointer; line-height: 1.4; transition: border-color 0.15s ease, background-color 0.15s ease; }
+.opcao span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.opcao.on { border-color: var(--ink); background: var(--surface); }
+.opcao input { margin-top: 3px; accent-color: #1c1917; flex-shrink: 0; }
+.alvo { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--r-md); border: 1px solid var(--line-soft); background: var(--surface); }
+.substituir { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; cursor: pointer; }
+.substituir input { width: 18px; height: 18px; margin-top: 2px; accent-color: #1c1917; flex-shrink: 0; }
+.lote { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 12px; border-radius: var(--r-sm); background: var(--bg); font-size: 14px; }
+.lote.fixo { position: sticky; top: 8px; z-index: 5; border: 1px solid var(--ink); background: var(--paper); box-shadow: 0 4px 12px -4px rgba(28, 25, 23, 0.15); }
+.lote-todos { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); cursor: pointer; }
+.lote-todos input { width: 18px; height: 18px; accent-color: #1c1917; }
+.lote-acao { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.lote-acao select { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); max-width: 220px; text-overflow: ellipsis; }
+.lote-input { width: 200px; max-width: 100%; padding: 6px 10px; font-size: 14px; }
+.grupos { display: flex; flex-direction: column; gap: 8px; }
+.grupo { display: flex; flex-direction: column; gap: 8px; }
+.grupo-head { font: inherit; display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 14px; border-radius: var(--r-md); border: 1px solid var(--line-soft); background: var(--paper); color: var(--ink); cursor: pointer; }
+.grupo.atual > .grupo-head { border-color: var(--accent-line); }
+.grupo-nome { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; line-height: 1.35; }
+.grupo-conta { flex-shrink: 0; white-space: nowrap; }
+.grupo-seta { width: 12px; flex-shrink: 0; }
+.grupo > .etapas { padding-left: 12px; border-left: 2px solid var(--line-soft); margin-left: 8px; }
+@media (hover: hover) and (pointer: fine) { .grupo-head:hover { border-color: #a8a29e; } }
+.editor { display: flex; flex-direction: column; gap: 16px; }
+.grupo.ed { border: 1px solid var(--line-soft); border-radius: var(--r-md); padding: 10px; background: var(--surface); }
+.grupo.ed > .etapas { border-left: 0; padding-left: 0; margin-left: 0; }
+.grupo-ed-head { display: flex; align-items: center; gap: 8px; }
+.grupo-ed-head input[type='checkbox'] { width: 18px; height: 18px; accent-color: #1c1917; flex-shrink: 0; }
+.grupo-input, .etapa-input { font: inherit; flex: 1; min-width: 0; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; background: transparent; color: var(--ink); }
+.grupo-input { font-weight: 600; }
+.grupo-input:hover, .etapa-input:hover { border-color: var(--line-soft); }
+.grupo-input:focus-visible, .etapa-input:focus-visible { outline: none; border-color: var(--ink); background: var(--paper); }
+.etapa-input.vazio { border-color: var(--accent-line); background: var(--accent-soft); }
+.etapa.ed { align-items: center; padding: 6px 8px; gap: 8px; }
+.etapa.ed.sel { border-color: var(--ink); background: var(--surface); }
+.etapa.ed input[type='checkbox'] { margin: 0; width: 18px; height: 18px; }
+.ordem { display: inline-flex; gap: 0; flex-shrink: 0; }
+.btn.icon { padding: 4px 10px; min-height: 36px; min-width: 36px; font-family: var(--mono); }
+.btn.icon:disabled { opacity: 0.3; }
+/* break-ui: editor e abas em telas estreitas */
+@media (max-width: 560px) {
+  .etapa.ed, .grupo-ed-head { flex-wrap: wrap; }
+  .etapa.ed .etapa-input, .grupo-ed-head .grupo-input { flex: 1 1 calc(100% - 40px); }
+  .etapa.ed .ordem, .grupo-ed-head .ordem { margin-left: auto; }
+  .seg { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  .seg button { white-space: nowrap; }
+  .h1 { font-size: 24px; }
+}
