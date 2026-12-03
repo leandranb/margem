@@ -321,4 +321,7 @@ export const supabaseRepo: Repo = {
   async encerrarSessao(id) {
     ok(await supabase.from('sessoes').update({ encerrada_em: new Date().toISOString() }).eq('id', id))
   },
+  async descartarSessao(id) {
+    ok(await supabase.from('sessoes').delete().eq('id', id))
+  },
 }

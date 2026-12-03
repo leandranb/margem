@@ -200,5 +200,11 @@ export function criarFixtureRepo(semente: Semente): Repo {
       const s = sessoes.find((x) => x.id === id)
       if (s) s.encerradaEm = agoraIso()
     },
+    async descartarSessao(id) {
+      await espera()
+      const i = sessoes.findIndex((x) => x.id === id)
+      if (i >= 0) sessoes.splice(i, 1)
+      for (const n of notas) if (n.sessaoId === id) n.sessaoId = null
+    },
   }
 }

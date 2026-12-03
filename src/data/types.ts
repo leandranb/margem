@@ -152,5 +152,7 @@ export interface Repo {
   sessaoAberta(): Promise<Sessao | null>
   ultimaSessao(): Promise<Sessao | null>
   encerrarSessao(id: string): Promise<void>
+  /** Apaga a sessão. Notas feitas nela continuam no caderno. */
+  descartarSessao(id: string): Promise<void>
   salvarRecordar(id: string, texto: string): Promise<void>
 }

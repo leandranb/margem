@@ -14,11 +14,13 @@ export function Sessao() {
   const navegar = useNavigate()
   const [sessao, setSessao] = useState<TSessao | null | undefined>(undefined)
   const [caderno, setCaderno] = useState<Caderno | null>(null)
+  const [onde, setOnde] = useState<{ secao: string; pos: number; total: number } | null>(null)
   const [notas, setNotas] = useState<Nota[]>([])
   const [cartoes, setCartoes] = useState<Cartao[]>([])
   const [novas, setNovas] = useState<Set<string>>(new Set())
   const [erro, setErro] = useState<string | null>(null)
   const [encerrando, setEncerrando] = useState(false)
+  const [descartando, setDescartando] = useState<'perguntando' | 'apagando' | null>(null)
   const r = useRelogio(sessao ?? null)
   const fimDaLista = useRef<HTMLLIElement>(null)
 
@@ -29,6 +31,14 @@ export function Sessao() {
       if (!s) return
       const [c, ns] = await Promise.all([s.cadernoId ? repo.buscarCaderno(s.cadernoId) : null, repo.listarNotasDaSessao(s.id)])
       setCaderno(c)
+      if (s.etapaId && s.cadernoId) {
+        repo.listarEtapas(s.cadernoId).then((es) => {
+          const e = es.find((x) => x.id === s.etapaId)
+          if (!e) return
+          const mesma = es.filter((x) => x.secao === e.secao)
+          setOnde({ secao: e.secao ?? '', pos: mesma.indexOf(e) + 1, total: mesma.length })
+        }).catch(() => {})
+      }
       setNotas(ns)
       setCartoes(await repo.listarCartoesDasNotas(ns.map((n) => n.id)))
     })().catch((e: Error) => setErro(e.message))
@@ -56,6 +66,19 @@ export function Sessao() {
       setErro((e as Error).message)
     }
     setEncerrando(false)
+  }
+
+  async function descartar() {
+    if (!sessao) return
+    setDescartando('apagando')
+    try {
+      await repo.descartarSessao(sessao.id)
+      r?.limpar()
+      navegar('/')
+    } catch (e) {
+      setErro((e as Error).message)
+      setDescartando(null)
+    }
   }
 
   if (erro) return <Moldura><p className="error" role="alert">Algo deu errado: {erro}</p></Moldura>
@@ -119,17 +142,19 @@ export function Sessao() {
       <header className="topbar">
         <Link to="/" className="btn text" style={{ marginLeft: -12 }} title="A sessão continua rodando">‹ Sair (a sessão continua)</Link>
         {caderno && (
-          <span className="pill" title={caderno.nome}>
+          <Link to={`/c/${caderno.id}?aba=trilha`} className="pill" title={`${caderno.nome} · abrir o caderno (a sessão continua)`}>
             <span className="dot" style={{ background: CORES[caderno.cor].hex }} aria-hidden="true" />
             <span className="clip">{caderno.nome}</span>
-          </span>
+          </Link>
         )}
       </header>
 
       <div className="session">
         <section className="card timer-card" aria-label="Timer">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <span className="eyebrow">// intenção</span>
+            <span className="eyebrow" style={{ overflowWrap: 'anywhere' }}>
+              {onde ? `// ${onde.secao || 'trilha'} · etapa ${onde.pos} de ${onde.total}` : '// intenção'}
+            </span>
             <p className="h2" style={{ overflowWrap: 'anywhere', color: sessao.intencao ? 'var(--ink)' : 'var(--ink-3)' }}>
               {sessao.intencao ? <TextoComLinks texto={sessao.intencao} /> : 'Sessão livre'}
             </p>
@@ -153,6 +178,21 @@ export function Sessao() {
               {encerrando ? 'Encerrando…' : 'Encerrar'}
             </button>
           </div>
+          {descartando ? (
+            <div className="descartar" role="group" aria-label="Descartar sessão">
+              <p>Descartar esta sessão? Ela não conta no tempo estudado{sessao.etapaId ? ' e a etapa não é marcada como feita' : ''}.{notas.length > 0 ? ' As notas ficam no caderno.' : ''}</p>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+                <button type="button" className="btn" disabled={descartando === 'apagando'} onClick={descartar}>
+                  {descartando === 'apagando' ? 'Descartando…' : 'Sim, descartar'}
+                </button>
+                <button type="button" className="btn text" onClick={() => setDescartando(null)}>Voltar</button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="btn text descartar-link" onClick={() => setDescartando('perguntando')}>
+              Descartar sessão
+            </button>
+          )}
         </section>
 
         <section className="card paper notes-card" aria-labelledby="t-notas">
