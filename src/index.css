@@ -383,3 +383,14 @@ main { display: contents; }
   .seg button { white-space: nowrap; }
   .h1 { font-size: 24px; }
 }
+/* arrastar + título em várias linhas */
+.etapa.ed { align-items: flex-start; }
+.etapa.ed .ordem { align-self: center; }
+textarea.etapa-input { resize: none; overflow: hidden; line-height: 1.45; font-size: 15px; display: block; }
+.alca { cursor: grab; user-select: none; color: var(--ink-3); font-family: var(--mono); font-size: 12px; letter-spacing: -2px; padding: 8px 2px 0; flex-shrink: 0; }
+.alca:active { cursor: grabbing; }
+.etapa.ed.arrastando { opacity: 0.45; }
+.etapa.ed.drop-antes { box-shadow: inset 0 3px 0 var(--accent-line); }
+.etapa.ed.drop-depois { box-shadow: inset 0 -3px 0 var(--accent-line); }
+.grupo-ed-head.drop-dentro { border-radius: 8px; box-shadow: inset 0 0 0 2px var(--accent-line); }
+@media (hover: none) { .alca { display: none; } }

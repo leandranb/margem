@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { useMemo, useState, type DragEvent, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { LIMITE } from '../config'
 import { repo } from '../data'
@@ -226,6 +226,33 @@ function EditorTrilha({ cadernoId, etapas, onFim }: { cadernoId: string; etapas:
       ;[n[i], n[j]] = [n[j], n[i]]
       return n
     })
+  // arrastar com o mouse: a etapa cai antes/depois da linha de destino e adota a disciplina dela
+  const [arrastando, setArrastando] = useState<string | null>(null)
+  const [alvo, setAlvo] = useState<{ id: string; depois: boolean } | null>(null)
+  const soltar = (destinoId: string, depois: boolean, secaoDestino?: string | null) => {
+    const origem = arrastando
+    setArrastando(null)
+    setAlvo(null)
+    if (!origem || origem === destinoId) return
+    setLista((l) => {
+      const item = l.find((e) => e.id === origem)
+      if (!item) return l
+      const resto = l.filter((e) => e.id !== origem)
+      const ref = resto.findIndex((e) => e.id === destinoId)
+      if (ref < 0) return l
+      const secao = secaoDestino !== undefined ? secaoDestino : resto[ref].secao
+      const pos = depois ? ref + 1 : ref
+      return [...resto.slice(0, pos), { ...item, secao }, ...resto.slice(pos)]
+    })
+  }
+  const sobre = (e: DragEvent<HTMLElement>, id: string) => {
+    if (!arrastando) return
+    e.preventDefault()
+    const r = e.currentTarget.getBoundingClientRect()
+    const depois = e.clientY > r.top + r.height / 2
+    if (alvo?.id !== id || alvo.depois !== depois) setAlvo({ id, depois })
+  }
+
   const moverGrupo = (gi: number, d: -1 | 1) => {
     const alvo = gi + d
     if (alvo < 0 || alvo >= grupos.length) return
@@ -327,7 +354,18 @@ function EditorTrilha({ cadernoId, etapas, onFim }: { cadernoId: string; etapas:
       <div className="grupos">
         {grupos.map((g, gi) => (
           <section key={`${gi}-${g.etapas[0].id}`} className="grupo ed">
-            <div className="grupo-ed-head">
+            <div
+              className={alvo?.id === `g:${gi}` ? 'grupo-ed-head drop-dentro' : 'grupo-ed-head'}
+              onDragOver={(ev) => {
+                if (!arrastando) return
+                ev.preventDefault()
+                if (alvo?.id !== `g:${gi}`) setAlvo({ id: `g:${gi}`, depois: false })
+              }}
+              onDrop={(ev) => {
+                ev.preventDefault()
+                soltar(g.etapas[0].id, false, g.secao)
+              }}
+            >
               <input
                 type="checkbox"
                 aria-label={`Selecionar todas de ${g.secao ?? 'Sem disciplina'}`}
@@ -353,15 +391,43 @@ function EditorTrilha({ cadernoId, etapas, onFim }: { cadernoId: string; etapas:
               {g.etapas.map((e) => {
                 const i = lista.indexOf(e)
                 return (
-                  <li key={e.id} className={sel.has(e.id) ? 'etapa ed sel' : 'etapa ed'}>
+                  <li
+                    key={e.id}
+                    className={[
+                      'etapa ed',
+                      sel.has(e.id) ? 'sel' : '',
+                      arrastando === e.id ? 'arrastando' : '',
+                      alvo?.id === e.id ? (alvo.depois ? 'drop-depois' : 'drop-antes') : '',
+                    ].join(' ')}
+                    onDragOver={(ev) => sobre(ev, e.id)}
+                    onDrop={(ev) => {
+                      ev.preventDefault()
+                      soltar(e.id, alvo?.id === e.id ? alvo.depois : false)
+                    }}
+                  >
+                    <span
+                      className="alca"
+                      draggable
+                      title="Arraste pra mudar a ordem"
+                      aria-hidden="true"
+                      onDragStart={(ev) => {
+                        ev.dataTransfer.effectAllowed = 'move'
+                        ev.dataTransfer.setData('text/plain', e.id)
+                        setArrastando(e.id)
+                      }}
+                      onDragEnd={() => {
+                        setArrastando(null)
+                        setAlvo(null)
+                      }}
+                    >
+                      ⋮⋮
+                    </span>
                     <input type="checkbox" checked={sel.has(e.id)} aria-label={`Selecionar ${e.titulo}`} onChange={() => alternarSel(e.id)} />
                     <label className="sr-only" htmlFor={`t-${e.id}`}>Título da etapa</label>
-                    <input
+                    <TituloCampo
                       id={`t-${e.id}`}
-                      className={e.titulo.trim() ? 'etapa-input' : 'etapa-input vazio'}
-                      maxLength={LIMITE.intencao}
-                      value={e.titulo}
-                      onChange={(ev) => setLista((l) => l.map((x) => (x.id === e.id ? { ...x, titulo: ev.target.value } : x)))}
+                      valor={e.titulo}
+                      onMudar={(v) => setLista((l) => l.map((x) => (x.id === e.id ? { ...x, titulo: v } : x)))}
                     />
                     {e.feita && <span className="meta" title="feita" aria-label="feita">✓</span>}
                     <span className="ordem">
@@ -378,7 +444,33 @@ function EditorTrilha({ cadernoId, etapas, onFim }: { cadernoId: string; etapas:
       </div>
       {!lista.length && <p className="muted">Todas as etapas serão apagadas ao salvar.</p>}
       {erro && <p className="error" role="alert">{erro}</p>}
-      <p className="hint">↑↓ mudam a ordem; na borda de uma disciplina, a etapa passa pra disciplina vizinha. Nada muda até você salvar.</p>
+      <p className="hint">Arraste pelo ⋮⋮ ou use ↑↓ pra mudar a ordem; na borda de uma disciplina, a etapa passa pra vizinha. Nada muda até você salvar.</p>
     </section>
+  )
+}
+
+/** Título da etapa em várias linhas: cresce com o texto, mas Enter não quebra linha. */
+function TituloCampo({ id, valor, onMudar }: { id: string; valor: string; onMudar: (v: string) => void }) {
+  const ajustar = (el: HTMLTextAreaElement | null) => {
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight + 2}px` // + borda
+  }
+  return (
+    <textarea
+      id={id}
+      ref={ajustar}
+      rows={1}
+      className={valor.trim() ? 'etapa-input' : 'etapa-input vazio'}
+      maxLength={LIMITE.intencao}
+      value={valor}
+      onChange={(ev) => {
+        onMudar(ev.target.value.replace(/\n/g, ' '))
+        ajustar(ev.target)
+      }}
+      onKeyDown={(ev) => {
+        if (ev.key === 'Enter') ev.preventDefault()
+      }}
+    />
   )
 }
